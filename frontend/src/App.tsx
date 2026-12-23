@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
 type ErrorCategory = { type: string; severity: string; expected: string; spoken: string; explanation: string };
-type Evaluation = { score: number; score_type?: string; requires_manual_review?: boolean; score_explanation?: string; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; notice: string };
+type Evaluation = { score: number; score_type?: string; requires_manual_review?: boolean; score_explanation?: string; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; spelling_review_count?: number; notice: string };
 type SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; review_recommendation: string; review_explanation: string; is_correct: null; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -24,7 +24,7 @@ const copy = {
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
     warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
-    reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.", semanticRecommendation: "توصية المراجعة", semanticCritical: "مراجعة حقيقة أساسية", semanticParaphrase: "احتمال إعادة صياغة", semanticWording: "مراجعة الصياغة", semanticLow: "تشابه منخفض", missingMarkers: "مؤشرات ناقصة", unexpectedMarkers: "مؤشرات إضافية",
+    reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", spelling: "أخطاء إملائية محتملة", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.", semanticRecommendation: "توصية المراجعة", semanticCritical: "مراجعة حقيقة أساسية", semanticParaphrase: "احتمال إعادة صياغة", semanticWording: "مراجعة الصياغة", semanticLow: "تشابه منخفض", missingMarkers: "مؤشرات ناقصة", unexpectedMarkers: "مؤشرات إضافية",
   },
   fr: {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
@@ -41,7 +41,7 @@ const copy = {
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
     warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
-    reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.", semanticRecommendation: "Recommandation", semanticCritical: "Vérifier un fait critique", semanticParaphrase: "Reformulation possible", semanticWording: "Vérifier la formulation", semanticLow: "Similarité faible", missingMarkers: "Marqueurs manquants", unexpectedMarkers: "Marqueurs supplémentaires",
+    reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", spelling: "Erreurs orthographiques possibles", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.", semanticRecommendation: "Recommandation", semanticCritical: "Vérifier un fait critique", semanticParaphrase: "Reformulation possible", semanticWording: "Vérifier la formulation", semanticLow: "Similarité faible", missingMarkers: "Marqueurs manquants", unexpectedMarkers: "Marqueurs supplémentaires",
   },
   en: {
     eyebrow: "Your revision assistant", title: "E7FAZ",
@@ -58,7 +58,7 @@ const copy = {
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
     warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
-    reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.", semanticRecommendation: "Review recommendation", semanticCritical: "Check a critical fact", semanticParaphrase: "Possible paraphrase", semanticWording: "Review wording", semanticLow: "Low similarity", missingMarkers: "Missing markers", unexpectedMarkers: "Unexpected markers",
+    reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", spelling: "Possible spelling slips", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.", semanticRecommendation: "Review recommendation", semanticCritical: "Check a critical fact", semanticParaphrase: "Possible paraphrase", semanticWording: "Review wording", semanticLow: "Low similarity", missingMarkers: "Missing markers", unexpectedMarkers: "Unexpected markers",
   },
 };
 
@@ -243,6 +243,7 @@ export default function App() {
                 <span><strong>{evaluation.error_summary.major}</strong> {t.major}</span>
                 <span><strong>{evaluation.error_summary.review}</strong> {t.review}</span>
                 <span><strong>{evaluation.error_summary.minor}</strong> {t.minor}</span>
+                <span><strong>{evaluation.spelling_review_count ?? 0}</strong> {t.spelling}</span>
               </div>
               {evaluation.error_categories && evaluation.error_categories.length > 0 && <ul className="error-list">
                 {evaluation.error_categories.map((item, index) => <li key={item.type + "-" + index} className={"severity-" + item.severity}>
