@@ -40,6 +40,8 @@ async def extract_image_text(
 
         with Image.open(BytesIO(content)) as image:
             image_format = image.format
+            if image.width * image.height > 25_000_000:
+                raise HTTPException(status_code=413, detail="Image dimensions are too large.")
             image.verify()
         if image_format not in ALLOWED_FORMATS:
             raise HTTPException(status_code=415, detail="Unsupported image format.")
