@@ -6,7 +6,8 @@ Automated checks are run by GitHub Actions on pushes and pull requests to `main`
 
 - Text normalization, alignment, omissions, substitutions, insertions, and spelling-review heuristics.
 - Arabic, French, and English critical-marker checks for negations, numeric values, dates, units, and selected school-science terms.
-- OCR response parsing, image validation, size limits, and API behavior using mocked OCR output.
+- OCR response parsing, image validation, pixel/size limits, and API behavior using mocked OCR output.
+- Speech upload format, language, size limits, mocked transcription, and temporary-file cleanup after success or failure.
 - API health, practice endpoint validation, and allowed/rejected CORS origins.
 - Frontend TypeScript checks and production build.
 
