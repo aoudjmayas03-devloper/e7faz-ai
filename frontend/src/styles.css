@@ -106,3 +106,8 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 .diagnostic-state.unverified { color: #8a641c; }
 .diagnostic-state.missing { color: #a83232; }
 .diagnostic-note { margin-bottom: 0; }
+
+.diagnostics-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.diagnostics-heading h2 { margin-bottom: 12px; }
+.diagnostic-refresh { padding: 8px 12px; border: 1px solid #cbdccf; background: #f3f7f3; color: #245333; font-size: .85rem; }
+.diagnostic-refresh:disabled { opacity: .55; }
