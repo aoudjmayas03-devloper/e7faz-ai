@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import sys
 import time
 
 
@@ -47,6 +46,17 @@ def run_speech(path: Path, language: str) -> dict:
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "text_content_printed": False,
     }
+
+
+def public_report(report: dict, engine: str) -> dict:
+    """Whitelist operational fields so transcript or OCR text cannot be emitted."""
+    common = {"task", "language", "status", "elapsed_seconds", "text_content_printed"}
+    engine_fields = {
+        "ocr": {"line_count", "confidence"},
+        "speech": {"detected_language", "duration_seconds", "model"},
+    }
+    allowed = common | engine_fields[engine]
+    return {key: value for key, value in report.items() if key in allowed}
 
 
 def main() -> int:
@@ -87,8 +97,9 @@ def main() -> int:
         }, ensure_ascii=False, indent=2))
         return 1
 
-    print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0 if report["status"] == "ok" else 3
+    safe_report = public_report(report, args.engine)
+    print(json.dumps(safe_report, ensure_ascii=False, indent=2))
+    return 0 if safe_report["status"] == "ok" else 3
 
 
 if __name__ == "__main__":
