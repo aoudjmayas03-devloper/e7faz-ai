@@ -34,6 +34,11 @@ def _engine(language: str) -> Any:
             use_doc_unwarping=False,
             use_textline_orientation=False,
         )
+    except (ImportError, ModuleNotFoundError) as exc:
+        raise OCRUnavailableError(
+            "PaddlePaddle runtime is not installed or is incompatible. Install a "
+            "compatible CPU/GPU runtime using the official installation guide."
+        ) from exc
     except Exception as exc:  # PaddleOCR may fail while downloading/loading models.
         raise OCRUnavailableError(
             "The OCR engine could not be initialized. Check the PaddleOCR and "
