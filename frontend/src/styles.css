@@ -111,3 +111,27 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 .diagnostics-heading h2 { margin-bottom: 12px; }
 .diagnostic-refresh { padding: 8px 12px; border: 1px solid #cbdccf; background: #f3f7f3; color: #245333; font-size: .85rem; }
 .diagnostic-refresh:disabled { opacity: .55; }
+
+
+/* Keep the selected lesson visible locally before sending it to OCR. */
+.lesson-preview {
+  margin: 16px 0 4px;
+  padding: 12px;
+  border: 1px solid #dce8de;
+  border-radius: 12px;
+  background: #f8fbf8;
+}
+.lesson-preview figcaption {
+  margin-bottom: 10px;
+  color: #53645a;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.lesson-preview img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+}
