@@ -31,7 +31,7 @@ See [docs/ai-pipeline.md](docs/ai-pipeline.md) for the end-to-end AI workflow, t
 - Guest-first; no account required.
 - Printed text images only.
 - OCR extraction with manual correction.
-- Browser voice recording and optional speech-to-text with faster-whisper.
+- Browser voice recording (automatically capped at two minutes) and optional speech-to-text with faster-whisper.
 - Literal and semantic comparison.
 - Feedback for omissions, paraphrases, and meaning-critical changes.
 - Temporary processing; recordings are not retained by default.
