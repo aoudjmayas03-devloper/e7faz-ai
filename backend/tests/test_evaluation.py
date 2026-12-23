@@ -198,5 +198,6 @@ def test_arabic_negation_remains_critical_when_omitted(reference, transcript, ma
 
 def test_english_negative_contraction_and_expanded_form_tokenize_equally():
     assert tokenize("Plants don't need water.") == tokenize("Plants do not need water.")
+    assert tokenize("Plants don’t need water.") == tokenize("Plants do not need water.")
     assert tokenize("The cell cannot divide.") == tokenize("The cell can not divide.")
 
