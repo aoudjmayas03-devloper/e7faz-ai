@@ -289,3 +289,13 @@ lesson.
 
 Expected: the explicit token `non` is preserved as a critical lexical marker.
 This does not provide complete French negation or semantic analysis.
+
+## Correlative negation markers (French and English)
+
+- Compare French `ni ... ni` and English `neither ... nor` examples with one
+  conjunction omitted from the transcript.
+- Confirm the omitted `ni` or `nor` token is highlighted for manual review.
+- Verify the message does not claim full grammatical or semantic understanding.
+
+Expected: omission of these explicit correlative-negation markers is treated as
+potentially critical. Context and intended meaning still require human review.
