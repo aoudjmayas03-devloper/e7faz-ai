@@ -1,0 +1,110 @@
+from io import BytesIO
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from backend.app.main import app
+from backend.app.services.ocr import _extract_text
+
+
+def _png_bytes() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_extract_text_reads_paddleocr_v3_result_payload():
+    result = [
+        {
+            "res": {
+                "rec_texts": ["  Bonjour ", "le monde", ""],
+                "rec_scores": [0.95, 0.85, 0.99],
+            }
+        }
+    ]
+
+    texts, scores = _extract_text(result)
+
+    assert texts == ["Bonjour", "le monde"]
+    assert scores == [0.95, 0.85]
+
+
+def test_extract_text_accepts_result_objects_with_json_property():
+    class Result:
+        json = {
+            "res": {
+                "rec_texts": ["النبات"],
+                "rec_scores": [0.91],
+            }
+        }
+
+    texts, scores = _extract_text([Result()])
+
+    assert texts == ["النبات"]
+    assert scores == [0.91]
+
+
+def test_extract_text_handles_empty_or_unexpected_payloads():
+    assert _extract_text(None) == ([], [])
+    assert _extract_text([{"unexpected": "shape"}]) == ([], [])
+
+
+def test_ocr_endpoint_rejects_unsupported_language():
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "es"},
+        files={"file": ("lesson.png", _png_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 422
+    assert "Unsupported language" in response.json()["detail"]
+
+
+def test_ocr_endpoint_rejects_non_image_content_type():
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.txt", b"not an image", "text/plain")},
+    )
+
+    assert response.status_code == 415
+
+
+def test_ocr_endpoint_rejects_corrupted_image():
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "fr"},
+        files={"file": ("lesson.png", b"broken image bytes", "image/png")},
+    )
+
+    assert response.status_code == 400
+
+
+def test_ocr_endpoint_returns_structured_result_when_engine_is_mocked(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    monkeypatch.setattr(
+        ocr_api,
+        "extract_text",
+        lambda image_bytes, language: {
+            "text": "Bonjour le monde",
+            "lines": ["Bonjour le monde"],
+            "confidence": 0.97,
+            "line_count": 1,
+            "language": language,
+        },
+    )
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "fr"},
+        files={"file": ("lesson.png", _png_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["result"]["text"] == "Bonjour le monde"
+    assert response.json()["result"]["language"] == "fr"
