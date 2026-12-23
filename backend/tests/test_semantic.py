@@ -166,3 +166,29 @@ def test_semantic_api_reports_missing_optional_model(monkeypatch):
     )
     assert response.status_code == 503
     assert "not installed" in response.json()["detail"]
+
+
+
+def test_repeated_numeric_fact_cannot_disappear_undetected(monkeypatch):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(
+        "The values are 20 °C and 20 °C.",
+        "The value is 20 °C.",
+        "en",
+    )
+    assert result["critical_markers_match"] is False
+    assert result["missing_critical_markers"].count("20°c") == 1
+    assert result["review_recommendation"] == "critical_fact_review"
+    assert result["is_correct"] is None
+
+
+def test_repeated_negation_marker_is_counted(monkeypatch):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(
+        "No plant needs no water.",
+        "No plant needs water.",
+        "en",
+    )
+    assert result["critical_markers_match"] is False
+    assert result["missing_critical_markers"] == ["no"]
+    assert result["review_recommendation"] == "critical_fact_review"
