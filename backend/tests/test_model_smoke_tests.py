@@ -75,7 +75,6 @@ def test_smoke_cli_rejects_unsupported_extension_before_model_load(
 ):
     sample = tmp_path / filename
     sample.write_text("not supported", encoding="utf-8")
-    runner = smoke_test_models.run_ocr if engine == "ocr" else smoke_test_models.run_speech
     monkeypatch.setattr(
         "sys.argv",
         ["smoke_test_models", engine, "--language", "en", "--file", str(sample)],
