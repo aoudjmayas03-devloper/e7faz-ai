@@ -137,8 +137,12 @@ def extract_scientific_term_counts(value: str, language: str) -> Counter[str]:
         # overlap (for example, "membrane" inside "plasma membrane").
         spans: list[tuple[int, int]] = []
         for alias in aliases:
+            # Arabic conjunctions are commonly attached to the next word
+            # (for example, "والغشاء"). Allow that prefix without weakening
+            # the word boundary for the scientific term itself.
+            prefix = r"(?:و)?" if language == "ar" else ""
             pattern = re.compile(
-                r"(?<!\w)" + re.escape(normalize_text(alias)) + r"(?!\w)"
+                r"(?<!\w)" + prefix + re.escape(normalize_text(alias)) + r"(?!\w)"
             )
             spans.extend(match.span() for match in pattern.finditer(normalized))
 
