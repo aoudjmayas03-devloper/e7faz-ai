@@ -2,7 +2,7 @@
 
 **An AI-powered multilingual memorization practice assistant.**
 
-E7FAZ helps students practise recalling lessons. A student uploads images of printed lesson material, reviews extracted text, records a spoken recitation, and receives feedback comparing the reference with the spoken response.
+E7FAZ helps students practise recalling lessons. A student uploads one image of printed lesson material per practice, reviews the extracted text, records a spoken recitation, and receives feedback comparing the reference with the spoken response.
 
 ## Current implementation
 
