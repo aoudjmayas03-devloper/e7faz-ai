@@ -67,13 +67,16 @@ def main() -> int:
             if args.engine == "ocr"
             else run_speech(args.file, args.language)
         )
-    except ImportError as exc:
+    except (ImportError, RuntimeError) as exc:
+        message = str(exc)
+        missing = "not installed" in message.lower()
         print(json.dumps({
-            "status": "dependency_missing",
+            "status": "dependency_missing" if missing else "failed",
             "engine": args.engine,
-            "message": str(exc),
+            "error_type": type(exc).__name__,
+            "message": message,
         }, ensure_ascii=False, indent=2))
-        return 2
+        return 2 if missing else 1
     except Exception as exc:
         # Do not print input contents or raw model output in diagnostic logs.
         print(json.dumps({
