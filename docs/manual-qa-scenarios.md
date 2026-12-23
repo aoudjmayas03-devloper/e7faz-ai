@@ -170,3 +170,15 @@ a controlled HTTP 413 response. No image should reach OCR before validation.
 OCR image safety limits are currently 5 MiB per upload and 25,000,000 decoded
 pixels. The API rejects content whose decoded format does not match the
 declared JPEG, PNG, or WEBP MIME type.
+
+
+## Speech upload cleanup regression
+
+- Submit an unsupported language, unsupported MIME type, empty audio body, and
+  an upload larger than 20 MiB; confirm the documented 422, 415, 400, and 413
+  responses respectively.
+- Confirm the temporary upload object is closed after each rejected request.
+- With a mocked transcription result, confirm the upload object is also closed
+  after a successful request.
+- Confirm transcription temporary files are removed after both successful and
+  failed model execution.
