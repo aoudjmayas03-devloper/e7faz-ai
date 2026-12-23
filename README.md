@@ -151,6 +151,10 @@ The displayed score remains lexical and preliminary. The optional semantic endpo
 **Spelling review:** The literal evaluator now flags close, non-critical word substitutions as possible spelling/transcription slips separately from broader terminology changes. This is a conservative heuristic for human review; it never silently corrects a word or increases the literal match score.
 
 
+## Release verification
+
+Use [docs/release-checklist.md](docs/release-checklist.md) for the local API smoke tests, multilingual UI checks, privacy checks, and evidence required before a release.
+
 ## Deployment
 
 See [docs/deployment.md](docs/deployment.md) for the baseline frontend/API deployment procedure, required environment variables, verification steps, and optional-model limitations. Deployment is not complete until the actual hosted URLs and model checks have been verified.
