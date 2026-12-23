@@ -44,6 +44,9 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Switch between Arabic, French, and English. Layout direction and labels update.
 - [ ] Confirm the document language and direction metadata update with the selected language (RTL for Arabic, LTR for French/English).
 - [ ] Select a valid JPEG, PNG, and WEBP sample.
+- [ ] Simulate an API request that takes longer than its configured timeout and confirm the UI reports a localized timeout message.
+- [ ] Confirm OCR and speech requests use a 180-second limit and evaluation/semantic requests use a 45-second limit.
+- [ ] Confirm a timeout does not leave the busy state active and the user can retry.
 - [ ] Confirm an image over 5 MB is rejected before upload.
 - [ ] Confirm unsupported file formats are rejected.
 - [ ] Extract text after the OCR engine has been installed; correct OCR mistakes manually.
