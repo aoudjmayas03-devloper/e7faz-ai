@@ -5,6 +5,7 @@ type OCRResult = { text: string; lines: string[]; confidence: number | null; lin
 type ErrorCategory = { type: string; severity: string; expected: string; spoken: string; explanation: string };
 type Evaluation = { score: number; score_type?: string; requires_manual_review?: boolean; score_explanation?: string; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; spelling_review_count?: number; notice: string };
 type ReviewDimension = { dimension: "negations" | "scientific_terms" | "numeric_facts"; matches: boolean; missing: string[]; unexpected: string[] };
+type Capabilities = { literal_evaluation: { dependencies_detected: boolean; runtime_tested: boolean }; ocr: { dependencies_detected: boolean; runtime_tested: boolean }; speech: { dependencies_detected: boolean; runtime_tested: boolean }; semantic_review: { dependencies_detected: boolean; runtime_tested: boolean }; note: string };
 type SemanticResult = { similarity: number; review_dimensions: ReviewDimension[]; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; review_recommendation: string; review_explanation: string; is_correct: null; notice: string };
 
 const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")).replace(/\/+$/, "");
@@ -41,6 +42,7 @@ const copy = {
   ar: {
     eyebrow: "مساعدك الذكي للمراجعة", title: "احفظ",
     intro: "حوّل صورة الدرس إلى نص، راجعه، ثم سجّل تسميعك لتحصل على مقارنة أولية.",
+    diagnosticsTitle: "حالة خدمات الخادم", diagnosticLoading: "جارٍ فحص إعدادات الخدمات...", diagnosticUnavailable: "تعذّر جلب حالة الخدمات. تحقق من اتصال الخادم.", diagnosticReady: "المقارنة الحرفية متاحة", diagnosticMissing: "الاعتماديات غير مكتملة", diagnosticUnverified: "الاعتماديات موجودة؛ تشغيل النموذج لم يُتحقق منه", diagnosticOcr: "استخراج النص (OCR)", diagnosticSpeech: "تحويل الصوت إلى نص", diagnosticSemantic: "المراجعة الدلالية", diagnosticLiteral: "المقارنة الحرفية", diagnosticNote: "هذا الفحص لا يختبر تنزيل أوزان النماذج أو دقتها أو جاهزيتها الفعلية."
     upload: "1. صورة الدرس", language: "لغة الدرس", choose: "اختر صورة الدرس", extract: "استخراج النص", working: "جارٍ استخراج النص...",
     result: "2. النص المرجعي — يمكنك تعديله", empty: "سيظهر النص المستخرج هنا.",
     ready: "اختر صفحة مطبوعة واضحة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
@@ -59,6 +61,7 @@ const copy = {
   fr: {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
     intro: "Photographiez votre leçon, vérifiez le texte, puis enregistrez votre récitation pour obtenir une comparaison préliminaire.",
+    diagnosticsTitle: "État des services API", diagnosticLoading: "Vérification de la configuration...", diagnosticUnavailable: "État des services indisponible. Vérifiez la connexion au serveur.", diagnosticReady: "Comparaison littérale disponible", diagnosticMissing: "Dépendances manquantes", diagnosticUnverified: "Dépendances détectées ; exécution du modèle non vérifiée", diagnosticOcr: "Extraction du texte (OCR)", diagnosticSpeech: "Transcription audio", diagnosticSemantic: "Analyse sémantique", diagnosticLiteral: "Comparaison littérale", diagnosticNote: "Ce contrôle ne vérifie ni les poids des modèles, ni leur précision, ni leur disponibilité réelle."
     upload: "1. Image de la leçon", language: "Langue de la leçon", choose: "Choisir une image", extract: "Extraire le texte", working: "Extraction...",
     result: "2. Texte de référence — modifiable", empty: "Le texte extrait apparaîtra ici.",
     ready: "Page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
@@ -77,6 +80,7 @@ const copy = {
   en: {
     eyebrow: "Your revision assistant", title: "E7FAZ",
     intro: "Photograph your lesson, review the text, then record your recitation for a preliminary comparison.",
+    diagnosticsTitle: "API service status", diagnosticLoading: "Checking service configuration...", diagnosticUnavailable: "Could not load service status. Check the API connection.", diagnosticReady: "Literal comparison available", diagnosticMissing: "Dependencies missing", diagnosticUnverified: "Dependencies detected; model runtime not verified", diagnosticOcr: "Text extraction (OCR)", diagnosticSpeech: "Speech transcription", diagnosticSemantic: "Semantic review", diagnosticLiteral: "Literal comparison", diagnosticNote: "This check does not verify model weights, accuracy, or actual runtime readiness."
     upload: "1. Lesson image", language: "Lesson language", choose: "Choose lesson image", extract: "Extract text", working: "Extracting...",
     result: "2. Reference text — editable", empty: "Extracted text will appear here.",
     ready: "Choose a clear printed page (JPEG, PNG, or WEBP, up to 5 MB).",
@@ -107,6 +111,8 @@ export default function App() {
   const [transcript, setTranscript] = useState("");
   const [semantic, setSemantic] = useState<SemanticResult | null>(null);
   const [semanticUnavailable, setSemanticUnavailable] = useState(false);
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [capabilityState, setCapabilityState] = useState<"loading" | "ready" | "unavailable">("loading");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const mountedRef = useRef(true);
@@ -130,6 +136,18 @@ export default function App() {
       recorderRef.current = null;
       chunksRef.current = [];
     };
+  }, []);
+
+  useEffect(() => {
+    if (!API_URL) { setCapabilityState("unavailable"); return; }
+    fetchWithTimeout(`${API_URL}/api/v1/status/capabilities`, {}, 8_000)
+      .then(async response => {
+        if (!response.ok) throw new Error("status-unavailable");
+        const payload = await response.json();
+        if (!payload?.ok || !payload?.capabilities) throw new Error("status-invalid");
+        if (mountedRef.current) { setCapabilities(payload.capabilities as Capabilities); setCapabilityState("ready"); }
+      })
+      .catch(() => { if (mountedRef.current) setCapabilityState("unavailable"); });
   }, []);
 
   function requireApiUrl() {
@@ -294,6 +312,20 @@ export default function App() {
           </label>
         </header>
         <section className="hero"><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="intro">{t.intro}</p></section>
+        <section className="diagnostics" aria-live="polite">
+          <h2>{t.diagnosticsTitle}</h2>
+          {capabilityState === "loading" && <p className="hint">{t.diagnosticLoading}</p>}
+          {capabilityState === "unavailable" && <p className="hint">{t.diagnosticUnavailable}</p>}
+          {capabilities && <div className="diagnostic-grid">
+            {([["literal_evaluation", t.diagnosticLiteral], ["ocr", t.diagnosticOcr], ["speech", t.diagnosticSpeech], ["semantic_review", t.diagnosticSemantic]] as const).map(([key, label]) => {
+              const item = capabilities[key];
+              const message = item.runtime_tested ? t.diagnosticReady : item.dependencies_detected ? t.diagnosticUnverified : t.diagnosticMissing;
+              const state = item.runtime_tested ? "verified" : item.dependencies_detected ? "unverified" : "missing";
+              return <div className="diagnostic-item" key={key}><strong>{label}</strong><span className={`diagnostic-state ${state}`}>{message}</span></div>;
+            })}
+          </div>}
+          {capabilities && <p className="hint diagnostic-note">{t.diagnosticNote}</p>}
+        </section>
         <section className="panel">
           <h2>{t.upload}</h2>
           <input type="file" disabled={busy || recording} accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
