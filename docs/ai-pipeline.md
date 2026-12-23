@@ -33,7 +33,12 @@ Printed lesson photo
 1. The browser sends one JPEG, PNG, or WEBP image to `POST /api/v1/ocr/extract`.
 2. The API validates the upload. If the optional OCR runtime is installed, it extracts text. The learner must review and correct that text; OCR confidence is only a technical estimate.
 3. The browser records audio and sends it to `POST /api/v1/speech/transcribe`. The API temporarily processes the audio and removes its temporary file.
-4. The learner can edit the recognized transcript before evaluation.
+4. The learner can edit the recognized transcript before evaluation. The speech adapter
+also returns the model's language-detection probability when it is valid; the UI
+shows a language-mismatch warning only when that probability is at least 0.60.
+This threshold is a cautious interface rule, not a calibrated accuracy guarantee.
+Missing or invalid probability metadata suppresses the mismatch warning while
+the transcript remains available for manual review.
 5. `POST /api/v1/practice/evaluate` performs normalized token alignment and returns matches, omissions, substitutions, additions, and a preliminary literal match percentage.
 6. `POST /api/v1/practice/semantic-check` may compare multilingual sentence embeddings and selected critical markers. Its recommendation is advisory only.
 
