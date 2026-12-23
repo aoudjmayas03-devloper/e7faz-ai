@@ -230,3 +230,78 @@ def test_ocr_engine_classifies_missing_paddle_runtime(monkeypatch):
             raise AssertionError("Expected a missing runtime error")
     finally:
         ocr._engine.cache_clear()
+
+
+def test_ocr_endpoint_closes_upload_after_rejected_content_type():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.ocr import extract_image_text
+
+    upload = UploadFile(
+        filename="lesson.bin",
+        file=BytesIO(b"not an image"),
+        headers={"content-type": "application/octet-stream"},
+    )
+
+    try:
+        asyncio.run(extract_image_text(language="en", file=upload))
+    except HTTPException as error:
+        assert error.status_code == 415
+    else:
+        raise AssertionError("Expected unsupported image content type")
+
+    assert upload.file.closed
+
+
+def test_ocr_endpoint_closes_upload_after_oversize_rejection():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.ocr import MAX_IMAGE_BYTES, extract_image_text
+
+    upload = UploadFile(
+        filename="lesson.png",
+        file=BytesIO(b"x" * (MAX_IMAGE_BYTES + 1)),
+        headers={"content-type": "image/png"},
+    )
+
+    try:
+        asyncio.run(extract_image_text(language="en", file=upload))
+    except HTTPException as error:
+        assert error.status_code == 413
+    else:
+        raise AssertionError("Expected oversized image rejection")
+
+    assert upload.file.closed
+
+
+def test_ocr_endpoint_closes_upload_after_invalid_language():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.ocr import extract_image_text
+
+    upload = UploadFile(
+        filename="lesson.png",
+        file=BytesIO(_png_bytes()),
+        headers={"content-type": "image/png"},
+    )
+
+    try:
+        asyncio.run(extract_image_text(language="es", file=upload))
+    except HTTPException as error:
+        assert error.status_code == 422
+    else:
+        raise AssertionError("Expected unsupported language")
+
+    assert upload.file.closed
