@@ -182,3 +182,16 @@ declared JPEG, PNG, or WEBP MIME type.
   after a successful request.
 - Confirm transcription temporary files are removed after both successful and
   failed model execution.
+
+
+## OCR confidence display safeguard
+
+- Use a mocked OCR response containing recognized text with only invalid confidence
+  values (NaN, infinity, negative, or above 1); confirm the recognized text remains
+  visible and the confidence is shown as unavailable.
+- Use a response with a mixture of valid and invalid confidence values; confirm only
+  finite values in the inclusive range 0–1 contribute to the displayed average.
+- Confirm no invalid numeric value is displayed as a confidence percentage.
+
+Expected: confidence is advisory metadata only. Invalid scores never become a
+misleading number, and filtering confidence values does not discard recognized text.
