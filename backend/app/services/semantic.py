@@ -284,10 +284,19 @@ def assess_semantic_similarity(
             or not all(math.isfinite(value) for value in transcript_vector)
         ):
             raise ValueError("The semantic model returned invalid embedding values.")
+        reference_norm = math.sqrt(sum(value * value for value in reference_vector))
+        transcript_norm = math.sqrt(sum(value * value for value in transcript_vector))
+        if (
+            not math.isfinite(reference_norm)
+            or not math.isfinite(transcript_norm)
+            or reference_norm == 0.0
+            or transcript_norm == 0.0
+        ):
+            raise ValueError("The semantic model returned a zero or invalid embedding.")
         similarity = sum(
             left * right
             for left, right in zip(reference_vector, transcript_vector)
-        )
+        ) / (reference_norm * transcript_norm)
         if not math.isfinite(similarity):
             raise ValueError("The semantic model returned a non-finite similarity.")
     except RuntimeError as exc:
