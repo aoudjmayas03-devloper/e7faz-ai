@@ -6,6 +6,7 @@ its runtime packages and model downloads are large and platform-sensitive.
 from __future__ import annotations
 
 from functools import lru_cache
+import math
 from io import BytesIO
 from typing import Any
 import unicodedata
@@ -72,8 +73,10 @@ def _extract_text(result: Any) -> tuple[list[str], list[float]]:
                     texts.append(text.strip())
                     if index < len(raw_scores):
                         try:
-                            scores.append(float(raw_scores[index]))
-                        except (TypeError, ValueError):
+                            score = float(raw_scores[index])
+                            if math.isfinite(score) and 0.0 <= score <= 1.0:
+                                scores.append(score)
+                        except (TypeError, ValueError, OverflowError):
                             pass
 
     return texts, scores
