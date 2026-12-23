@@ -137,3 +137,20 @@ def test_transcribe_audio_sanitizes_invalid_duration_metadata(monkeypatch, durat
     assert result["text"] == "Recognized"
     assert result["detected_language"] is None
     assert result["duration_seconds"] is None
+
+def test_transcribe_audio_ignores_malformed_segment_text(monkeypatch):
+    class MalformedSegmentsModel:
+        def transcribe(self, path, **kwargs):
+            segments = [
+                SimpleNamespace(text=None),
+                SimpleNamespace(),
+                SimpleNamespace(text=123),
+                SimpleNamespace(text="  Valid words  "),
+            ]
+            return iter(segments), SimpleNamespace(language="en", duration=2.0)
+
+    monkeypatch.setattr(speech, "_load_model", lambda: MalformedSegmentsModel())
+
+    result = speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    assert result["text"] == "Valid words"
