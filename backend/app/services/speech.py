@@ -79,11 +79,11 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
             "model": os.getenv("E7FAZ_WHISPER_MODEL", "base"),
         }
     finally:
+        active_error = sys.exc_info()[1]
         if temp_path:
             try:
                 Path(temp_path).unlink(missing_ok=True)
             except OSError as cleanup_error:
-                active_error = sys.exc_info()[1]
                 if active_error is None:
                     raise RuntimeError(
                         "Temporary audio file could not be removed."
