@@ -64,3 +64,11 @@ PaddleOCR is an optional dependency because PaddlePaddle installation differs by
 - Use HTTPS in production.
 - Add rate limits and request timeouts before public deployment.
 - Implement session expiry and explicit deletion before retaining user content.
+
+## Speech transcription and practice flow
+
+The browser records audio with MediaRecorder and submits it to `POST /api/v1/speech/transcribe`. The optional faster-whisper adapter handles Arabic, French, and English, reuses one cached CPU/int8 model, and deletes its temporary audio file in a `finally` block. The returned transcript is passed to `POST /api/v1/practice/evaluate`.
+
+Speech dependencies are separate in `backend/requirements-speech.txt`; OCR dependencies remain separately optional. The first model load may download weights and needs network access. Browser microphone access requires HTTPS or localhost.
+
+No audio persistence or user history is implemented. Evaluation remains a transparent token-alignment baseline rather than semantic grading.
