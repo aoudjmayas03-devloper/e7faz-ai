@@ -480,7 +480,7 @@ def test_semantic_api_returns_503_for_model_runtime_failure(monkeypatch):
         },
     )
     assert response.status_code == 503
-    assert "could not be initialized" in response.json()["detail"]
+    assert response.json()["detail"] == "Semantic model is unavailable or failed during inference."
 
 
 @pytest.mark.parametrize(
