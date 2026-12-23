@@ -51,6 +51,7 @@ const copy = {
     score: "نسبة تطابق الكلمات حرفياً", scoreNote: "هذه النسبة تقيس تطابق الكلمات فقط، ولا تثبت فهم الدرس أو صحة المعنى. راجع الاختلافات والمصطلحات العلمية.", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
     noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح وأنه غير مستخدم من تطبيق آخر.", micDenied: "تم رفض إذن الميكروفون. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.", micUnsupported: "التسجيل غير مدعوم في هذا المتصفح أو السياق. افتح الموقع عبر HTTPS أو استخدم متصفحاً حديثاً.",
     extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
+    languageMismatch: "تنبيه: اللغة المكتشفة في التسجيل تختلف عن لغة الدرس المختارة. راجع النص يدوياً قبل التقييم.",
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت. يبقى في ذاكرة الصفحة حتى نجاح التقييم الحرفي، ولا يُحفظ في حساب أو سجل دائم.",
@@ -70,6 +71,7 @@ const copy = {
     score: "Taux de correspondance littérale", scoreNote: "Ce taux mesure uniquement les mots identiques. Il ne prouve ni la compréhension ni l’exactitude du sens. Vérifiez les différences et les termes scientifiques.", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
     noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur et qu’aucune autre application ne l’utilise.", micDenied: "Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.", micUnsupported: "L’enregistrement n’est pas pris en charge par ce navigateur ou ce contexte. Ouvrez le site en HTTPS ou utilisez un navigateur récent.",
     extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
+    languageMismatch: "Attention : la langue détectée dans l’enregistrement diffère de la langue de la leçon. Vérifiez manuellement le texte avant l’évaluation.",
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L’audio est envoyé temporairement au serveur puis le fichier temporaire est supprimé. Il reste en mémoire dans la page jusqu’à la comparaison, sans être enregistré dans un compte ni un historique.",
@@ -89,6 +91,7 @@ const copy = {
     score: "Literal word match rate", scoreNote: "This rate measures exact word matches only. It does not prove understanding or factual correctness. Review differences and scientific terms.", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
     noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission and make sure another app is not using it.", micDenied: "Microphone permission was denied. Allow microphone access in your browser settings.", micUnsupported: "Recording is not supported by this browser or context. Open the site over HTTPS or use a modern browser.",
     extractError: "Text extraction failed. Check the API server and OCR engine.",
+    languageMismatch: "Warning: the language detected in the recording differs from the selected lesson language. Review the transcript manually before evaluation.",
     speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is sent temporarily to the server and the temporary file is deleted after processing. It remains in page memory until the comparison succeeds and is not saved to an account or history.",
@@ -110,6 +113,7 @@ export default function App() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [transcript, setTranscript] = useState("");
+  const [detectedLanguage, setDetectedLanguage] = useState<Language | null>(null);
   const [semantic, setSemantic] = useState<SemanticResult | null>(null);
   const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
@@ -172,7 +176,7 @@ export default function App() {
 
   async function extractText() {
     if (!file) return;
-    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       requireApiUrl();
@@ -231,7 +235,7 @@ export default function App() {
           catch { setStatus(t.micError); }
         }
       }, 120_000);
-      setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
+      setAudioBlob(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
     } catch (error) {
       activeStream?.getTracks().forEach(track => track.stop());
       chunksRef.current = [];
@@ -269,7 +273,7 @@ export default function App() {
   async function transcribeAndEvaluate() {
     if (!audioBlob) return;
     if (!text.trim()) { setStatus(t.noReference); return; }
-    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setSemantic(null); setSemanticUnavailable(false);
     try {
       requireApiUrl();
       const extension = audioBlob.type.includes("ogg") ? "ogg" : audioBlob.type.includes("mp4") ? "m4a" : "webm";
@@ -280,6 +284,8 @@ export default function App() {
       if (!response.ok) throw new Error(response.status === 503 ? t.speechError : typeof payload.detail === "string" ? payload.detail : t.speechError);
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
+      const detected = payload.result?.detected_language;
+      setDetectedLanguage(detected === "ar" || detected === "fr" || detected === "en" ? detected : null);
       setTranscript(recognizedText);
       const resultResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -344,7 +350,7 @@ export default function App() {
         <header className="topbar">
           <div className="brand">احفظ <span>| E7FAZ</span></div>
           <label className="language-picker"><span>{t.language}</span>
-            <select disabled={busy || recording} value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
+            <select disabled={busy || recording} value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
               <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
             </select>
           </label>
@@ -368,7 +374,7 @@ export default function App() {
           <h2>{t.upload}</h2>
           <input type="file" disabled={busy || recording} accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
             const selected = event.target.files?.[0] ?? null;
-            setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
+            setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
             if (selected && selected.size > 5 * 1024 * 1024) { setFile(null); setStatus(t.fileTooLarge); event.target.value = ""; return; }
             if (selected && !["image/jpeg", "image/png", "image/webp"].includes(selected.type)) { setFile(null); setStatus(t.fileTypeError); event.target.value = ""; return; }
             setFile(selected); setStatus("");
@@ -395,12 +401,13 @@ export default function App() {
               ? <button type="button" className="secondary-button" disabled={busy || !text.trim()} onClick={startRecording}>{t.start}</button>
               : <button type="button" className="stop-button" onClick={stopRecording}>{t.stop}</button>}
             {recording && <span className="recording-indicator" role="status">{t.recording}</span>}
-            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
+            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setDetectedLanguage(null); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
           </div>
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
           {transcript && <div className="transcript-editor">
             <label className="transcript-label" htmlFor="recognized-transcript">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}</label>
+            {detectedLanguage && detectedLanguage !== language && <p className="status" role="alert">{t.languageMismatch} ({language === "ar" ? "العربية" : language === "fr" ? "Français" : "English"} ← {detectedLanguage === "ar" ? "العربية" : detectedLanguage === "fr" ? "Français" : "English"})</p>}
             <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => { setTranscript(event.target.value); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); }} rows={5} />
             <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
           </div>}
