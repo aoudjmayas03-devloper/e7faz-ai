@@ -12,17 +12,40 @@ def test_exact_match_scores_one_hundred():
     assert result["score"] == 100.0
     assert result["missing"] == []
     assert result["different"] == []
+    assert result["error_categories"] == []
 
 
 def test_missing_word_is_reported():
     result = compare_transcripts("Plants need water and light", "Plants need light")
     assert "water" in result["missing"]
     assert result["score"] < 100
+    assert any(item["type"] == "omission" for item in result["error_categories"])
 
 
 def test_replaced_word_is_reported_as_different():
     result = compare_transcripts("La cellule contient un noyau", "La cellule contient un cytoplasme")
     assert {"expected": "noyau", "spoken": "cytoplasme"} in result["different"]
+    assert any(item["type"] == "terminology_change" for item in result["error_categories"])
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript"),
+    [
+        ("Plants do not need water", "Plants need water"),
+        ("La température est 20 °C", "La température est 30 °C"),
+        ("النبات يحتاج ٣٠٪ ماء", "النبات يحتاج ٤٠٪ ماء"),
+    ],
+)
+def test_negation_or_numeric_change_is_critical(reference, transcript):
+    result = compare_transcripts(reference, transcript)
+    assert any(item["severity"] == "critical" for item in result["error_categories"])
+    assert result["error_summary"]["critical"] >= 1
+
+
+def test_unexpected_extra_word_is_reported():
+    result = compare_transcripts("Plants need water", "Plants really need water")
+    assert "really" in result["inserted"]
+    assert any(item["type"] == "extra_words" for item in result["error_categories"])
 
 
 def test_empty_reference_is_rejected():
