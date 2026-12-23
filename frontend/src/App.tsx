@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
-type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };\ntype SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; is_correct: null; notice: string };
+type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };
+type SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; is_correct: null; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
