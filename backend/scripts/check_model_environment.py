@@ -57,12 +57,7 @@ def inspect_environment() -> dict:
             },
             "speech": {
                 "dependencies_detected": speech_ready,
-                "missing": [
-                    name for name, present in (
-                        ("faster_whisper", packages["faster_whisper"]["installed"]),
-                        ("ffmpeg", which("ffmpeg") is not None),
-                    ) if not present
-                ],
+                "missing": [] if speech_ready else ["faster_whisper"],
             },
             "semantic": {
                 "dependencies_detected": semantic_ready,
