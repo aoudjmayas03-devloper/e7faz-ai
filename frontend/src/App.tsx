@@ -95,7 +95,7 @@ export default function App() {
     try {
       requireApiUrl();
       const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.extractError);
       const ocrResult = payload.result as OCRResult;
       if (!ocrResult.text?.trim()) throw new Error(t.noTextDetected);
@@ -138,7 +138,7 @@ export default function App() {
       const audioFile = new File([audioBlob], `recitation.${extension}`, { type: audioBlob.type || "audio/webm" });
       const form = new FormData(); form.append("file", audioFile); form.append("language", language);
       const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
@@ -147,7 +147,7 @@ export default function App() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript: recognizedText }),
       });
-      const resultPayload = await resultResponse.json();
+      const resultPayload = await resultResponse.json().catch(() => ({}));
       if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
       setEvaluation(resultPayload.result as Evaluation);
       try {
@@ -155,7 +155,7 @@ export default function App() {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript: recognizedText, language }),
         });
-        const semanticPayload = await semanticResponse.json();
+        const semanticPayload = await semanticResponse.json().catch(() => ({}));
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
       } catch { setSemanticUnavailable(true); }
@@ -176,7 +176,7 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript }),
       });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
       setEvaluation(payload.result as Evaluation);
       try {
@@ -185,7 +185,7 @@ export default function App() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript, language }),
         });
-        const semanticPayload = await semanticResponse.json();
+        const semanticPayload = await semanticResponse.json().catch(() => ({}));
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
       } catch {
