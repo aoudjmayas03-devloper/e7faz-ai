@@ -38,8 +38,10 @@ python -m backend.scripts.smoke_test_models speech --language fr --file ./sample
 ```
 
 Supported language codes are `ar`, `fr`, and `en`. Run each language with
-a separate representative sample. Speech files should be in a format supported
-by the backend, such as WAV, MP3, M4A, OGG, or WebM.
+a separate representative sample. OCR accepts PNG, JPEG, WebP, BMP, and TIFF
+files up to 5 MB. Speech accepts WAV, MP3, M4A, OGG, WebM, and MP4 files up
+to 20 MB. The local smoke-test CLI enforces these same file-size limits and
+rejects unsupported extensions before loading a model.
 
 The command prints status, timing, OCR line count/confidence or detected speech
 language, and model metadata. Its output uses a strict field allowlist and it
