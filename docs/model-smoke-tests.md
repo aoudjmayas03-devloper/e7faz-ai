@@ -42,8 +42,9 @@ a separate representative sample. Speech files should be in a format supported
 by the backend, such as WAV, MP3, M4A, OGG, or WebM.
 
 The command prints status, timing, OCR line count/confidence or detected speech
-language, and model metadata. It deliberately does **not** print recognized
-lesson text or transcript content.
+language, and model metadata. Its output uses a strict field allowlist and it
+intentionally omits recognized lesson text, transcripts, raw model exceptions,
+and local file paths.
 
 ## Interpret the result
 
