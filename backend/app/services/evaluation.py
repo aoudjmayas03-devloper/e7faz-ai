@@ -42,14 +42,13 @@ def tokenize(value: str) -> list[str]:
     tokens = [token.strip() for token in _TOKEN_PATTERN.findall(normalized) if token.strip()]
     # Treat optional spacing between a numeric value and its unit as equivalent.
     unit_suffix = (
-        r"(?:km/h|m/s|cm2|m2|mm2|°\\s?[cf]|kpa|mpa|pa|kg|mg|cm|mm|km|"
+        r"(?:km/h|m/s|cm2|m2|mm2|°\s?[cf]|kpa|mpa|pa|kg|mg|cm|mm|km|"
         r"ml|mol|hz|khz|mhz|ghz|kj|mj|kw|mw|kv|mv|ma|μm|µm|nm|%|٪|°)"
     )
     return [
-        re.sub(r"(?<=\\d)\\s+(?=" + unit_suffix + r"(?:$|[^\\w]))", "", token, flags=re.IGNORECASE)
+        re.sub(r"(?<=\d)\s+(?=" + unit_suffix + r"(?:$|[^\w]))", "", token, flags=re.IGNORECASE)
         for token in tokens
     ]
-
 
 def _is_critical_token(token: str) -> bool:
     """Conservatively identify negations, numeric values, dates, and units."""
