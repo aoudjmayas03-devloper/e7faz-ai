@@ -25,6 +25,7 @@ const copy = {
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
     warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
+    fileTooLarge: "حجم الصورة يتجاوز 5 ميغابايت. اختر صورة أصغر.", fileTypeError: "نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WEBP.",
     reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", spelling: "أخطاء إملائية محتملة", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.", semanticRecommendation: "توصية المراجعة", semanticCritical: "مراجعة حقيقة أساسية", semanticParaphrase: "احتمال إعادة صياغة", semanticWording: "مراجعة الصياغة", semanticLow: "تشابه منخفض", missingMarkers: "مؤشرات ناقصة", unexpectedMarkers: "مؤشرات إضافية", dimensionNegations: "كلمات النفي", dimensionScience: "المصطلحات العلمية", dimensionNumbers: "الأرقام والوحدات والتواريخ", dimensionMatch: "متطابق", dimensionMismatch: "يوجد اختلاف",
   },
   fr: {
@@ -42,6 +43,7 @@ const copy = {
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
     warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
+    fileTooLarge: "L’image dépasse 5 Mo. Choisissez une image plus légère.", fileTypeError: "Format non pris en charge. Utilisez JPEG, PNG ou WEBP.",
     reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", spelling: "Erreurs orthographiques possibles", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.", semanticRecommendation: "Recommandation", semanticCritical: "Vérifier un fait critique", semanticParaphrase: "Reformulation possible", semanticWording: "Vérifier la formulation", semanticLow: "Similarité faible", missingMarkers: "Marqueurs manquants", unexpectedMarkers: "Marqueurs supplémentaires", dimensionNegations: "Négations", dimensionScience: "Termes scientifiques", dimensionNumbers: "Nombres, unités et dates", dimensionMatch: "Correspondance", dimensionMismatch: "Différence détectée",
   },
   en: {
@@ -59,6 +61,7 @@ const copy = {
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
     warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
+    fileTooLarge: "The image exceeds 5 MB. Choose a smaller image.", fileTypeError: "Unsupported image type. Use JPEG, PNG, or WEBP.",
     reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", spelling: "Possible spelling slips", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.", semanticRecommendation: "Review recommendation", semanticCritical: "Check a critical fact", semanticParaphrase: "Possible paraphrase", semanticWording: "Review wording", semanticLow: "Low similarity", missingMarkers: "Missing markers", unexpectedMarkers: "Unexpected markers", dimensionNegations: "Negations", dimensionScience: "Scientific terms", dimensionNumbers: "Numbers, units and dates", dimensionMatch: "Matched", dimensionMismatch: "Difference detected",
   },
 };
@@ -197,7 +200,13 @@ export default function App() {
         <section className="hero"><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="intro">{t.intro}</p></section>
         <section className="panel">
           <h2>{t.upload}</h2>
-          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => { setFile(event.target.files?.[0] ?? null); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
+            const selected = event.target.files?.[0] ?? null;
+            setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
+            if (selected && selected.size > 5 * 1024 * 1024) { setFile(null); setStatus(t.fileTooLarge); event.target.value = ""; return; }
+            if (selected && !["image/jpeg", "image/png", "image/webp"].includes(selected.type)) { setFile(null); setStatus(t.fileTypeError); event.target.value = ""; return; }
+            setFile(selected); setStatus("");
+          }} />
           <p className="hint">{t.ready}</p>
           {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
           <button type="button" disabled={!file || busy} onClick={extractText}>{busy ? t.working : t.extract}</button>
@@ -228,7 +237,8 @@ export default function App() {
               <textarea className="transcript-box" value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
               <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
             </label>
-            <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>\n            <p className="score-note">{t.scoreNote}</p>
+            <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
+            <p className="score-note">{t.scoreNote}</p>
             <div className="result-grid">
               <div><strong>{evaluation.matched.length}</strong><span>{t.matched}</span></div>
               <div><strong>{evaluation.missing.length}</strong><span>{t.missing}</span></div>
