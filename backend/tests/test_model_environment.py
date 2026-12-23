@@ -6,7 +6,6 @@ from backend.scripts import check_model_environment
 def test_environment_report_does_not_claim_model_readiness(monkeypatch):
     monkeypatch.setattr(check_model_environment, "_present", lambda name: True)
     monkeypatch.setattr(check_model_environment, "_version", lambda name: "1.2.3")
-    monkeypatch.setattr(check_model_environment, "which", lambda name: "/usr/bin/ffmpeg")
 
     report = check_model_environment.inspect_environment()
 
