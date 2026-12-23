@@ -41,6 +41,7 @@ def test_end_to_end_ocr_transcription_and_literal_evaluation(monkeypatch):
             "text": "Plants do need water.",
             "language": language,
             "detected_language": language,
+            "detected_language_probability": 0.94,
             "duration_seconds": 2.0,
             "model": "mock-speech-engine",
         }
@@ -65,8 +66,11 @@ def test_end_to_end_ocr_transcription_and_literal_evaluation(monkeypatch):
         files={"file": ("recitation.webm", b"mock-audio", "audio/webm")},
     )
     assert speech_response.status_code == 200
-    transcript = speech_response.json()["result"]["text"]
+    speech_result = speech_response.json()["result"]
+    transcript = speech_result["text"]
     assert transcript == "Plants do need water."
+    assert speech_result["detected_language"] == "en"
+    assert speech_result["detected_language_probability"] == 0.94
     assert speech_response.headers["cache-control"] == "no-store"
 
     evaluation_response = client.post(
