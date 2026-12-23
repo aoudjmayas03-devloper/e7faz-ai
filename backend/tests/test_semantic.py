@@ -388,3 +388,19 @@ def test_related_but_distinct_science_terms_are_not_treated_as_synonyms(
 )
 def test_expanded_multilingual_science_vocabulary_is_detected(text, language, expected):
     assert expected.issubset(extract_critical_markers(text, language))
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "plain_number"),
+    [
+        ("The lesson lasts 12 minutes and 20 seconds.", "en", "12"),
+        ("La séance dure 15 minutes et 30 secondes.", "fr", "15"),
+        ("The exercise has 20 paragraphs and 5 pages.", "en", "20"),
+    ],
+)
+def test_number_followed_by_ordinary_word_is_not_misread_as_a_unit(
+    text, language, plain_number
+):
+    markers = semantic.extract_critical_marker_counts(text, language)
+    assert plain_number in markers
+    assert not any(marker.endswith(("m", "s", "p")) and marker[:-1].isdigit() for marker in markers)
