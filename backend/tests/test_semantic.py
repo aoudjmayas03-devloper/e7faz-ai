@@ -37,6 +37,7 @@ def test_extracts_negation_and_numeric_markers(text, language, expected):
     ("text", "language", "expected"),
     [
         ("Plants don't need water.", "en", {"not"}),
+        ("Plants don’t need water.", "en", {"not"}),
         ("The result isn't correct.", "en", {"not"}),
         ("La plante n'est pas verte.", "fr", {"ne", "pas"}),
         ("La cellule n’a aucun noyau.", "fr", {"ne", "aucun"}),
