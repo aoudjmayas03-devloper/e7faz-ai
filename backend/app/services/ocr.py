@@ -108,6 +108,10 @@ def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
                 # Keep the converted PIL image alive until the OCR engine has
                 # finished consuming the NumPy view backed by its pixel buffer.
                 prediction = engine.predict(input=image_array)
+                # PaddleOCR versions may return a lazy iterator. Consume it
+                # before closing the PIL image that owns the pixel buffer.
+                if hasattr(prediction, "__next__"):
+                    prediction = list(prediction)
         lines, scores = _extract_text(prediction)
         lines = clean_recognized_lines(lines)
     except OCRUnavailableError:
