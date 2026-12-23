@@ -8,6 +8,7 @@ from __future__ import annotations
 from functools import lru_cache
 from io import BytesIO
 from typing import Any
+import unicodedata
 
 from PIL import Image
 
@@ -73,6 +74,16 @@ def _extract_text(result: Any) -> tuple[list[str], list[float]]:
     return texts, scores
 
 
+def clean_recognized_lines(lines: list[str]) -> list[str]:
+    """Clean layout noise without rewriting recognized words or factual content."""
+    cleaned: list[str] = []
+    for line in lines:
+        normalized = unicodedata.normalize("NFC", line)
+        normalized = " ".join(normalized.split())
+        if normalized:
+            cleaned.append(normalized)
+    return cleaned
+
 def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
     """Run OCR on validated image bytes and return text lines and confidence."""
     engine = _engine(language)
@@ -84,6 +95,7 @@ def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
             image_array = np.asarray(image)
         prediction = engine.predict(input=image_array)
         lines, scores = _extract_text(prediction)
+        lines = clean_recognized_lines(lines)
     except OCRUnavailableError:
         raise
     except Exception as exc:
