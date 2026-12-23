@@ -24,7 +24,7 @@ const copy = {
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
-    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", apiNotConfigured: "عنوان خادم E7FAZ غير مضبوط. أضف VITE_API_URL إلى إعدادات البناء.",
+    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", apiNotConfigured: "عنوان خادم E7FAZ غير مضبوط. أضف VITE_API_URL إلى إعدادات البناء.", connectionError: "تعذّر الاتصال بالخادم. تحقق من الإنترنت ومن تشغيل خادم E7FAZ.",
     fileTooLarge: "حجم الصورة يتجاوز 5 ميغابايت. اختر صورة أصغر.", fileTypeError: "نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WEBP.",
     reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", spelling: "أخطاء إملائية محتملة", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.", semanticRecommendation: "توصية المراجعة", semanticCritical: "مراجعة حقيقة أساسية", semanticParaphrase: "احتمال إعادة صياغة", semanticWording: "مراجعة الصياغة", semanticLow: "تشابه منخفض", missingMarkers: "مؤشرات ناقصة", unexpectedMarkers: "مؤشرات إضافية", dimensionNegations: "كلمات النفي", dimensionScience: "المصطلحات العلمية", dimensionNumbers: "الأرقام والوحدات والتواريخ", dimensionMatch: "متطابق", dimensionMismatch: "يوجد اختلاف",
   },
@@ -42,7 +42,7 @@ const copy = {
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
-    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", apiNotConfigured: "L’adresse du serveur E7FAZ n’est pas configurée. Définissez VITE_API_URL dans les variables de build.",
+    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", apiNotConfigured: "L’adresse du serveur E7FAZ n’est pas configurée. Définissez VITE_API_URL dans les variables de build.", connectionError: "Connexion au serveur impossible. Vérifiez Internet et le démarrage de l’API E7FAZ.",
     fileTooLarge: "L’image dépasse 5 Mo. Choisissez une image plus légère.", fileTypeError: "Format non pris en charge. Utilisez JPEG, PNG ou WEBP.",
     reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", spelling: "Erreurs orthographiques possibles", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.", semanticRecommendation: "Recommandation", semanticCritical: "Vérifier un fait critique", semanticParaphrase: "Reformulation possible", semanticWording: "Vérifier la formulation", semanticLow: "Similarité faible", missingMarkers: "Marqueurs manquants", unexpectedMarkers: "Marqueurs supplémentaires", dimensionNegations: "Négations", dimensionScience: "Termes scientifiques", dimensionNumbers: "Nombres, unités et dates", dimensionMatch: "Correspondance", dimensionMismatch: "Différence détectée",
   },
@@ -60,7 +60,7 @@ const copy = {
     speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
-    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", apiNotConfigured: "The E7FAZ server URL is not configured. Set VITE_API_URL in the build environment.",
+    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", apiNotConfigured: "The E7FAZ server URL is not configured. Set VITE_API_URL in the build environment.", connectionError: "Could not connect to the server. Check your internet connection and E7FAZ API availability.",
     fileTooLarge: "The image exceeds 5 MB. Choose a smaller image.", fileTypeError: "Unsupported image type. Use JPEG, PNG, or WEBP.",
     reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", spelling: "Possible spelling slips", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.", semanticRecommendation: "Review recommendation", semanticCritical: "Check a critical fact", semanticParaphrase: "Possible paraphrase", semanticWording: "Review wording", semanticLow: "Low similarity", missingMarkers: "Missing markers", unexpectedMarkers: "Unexpected markers", dimensionNegations: "Negations", dimensionScience: "Scientific terms", dimensionNumbers: "Numbers, units and dates", dimensionMatch: "Matched", dimensionMismatch: "Difference detected",
   },
@@ -98,7 +98,7 @@ export default function App() {
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.extractError);
       const ocrResult = payload.result as OCRResult; setText(ocrResult.text); setOcrConfidence(ocrResult.confidence); setStatus(t.success);
-    } catch (error) { setStatus(error instanceof Error ? error.message : t.extractError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.extractError); }
     finally { setBusy(false); }
   }
 
@@ -154,7 +154,7 @@ export default function App() {
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
       } catch { setSemanticUnavailable(true); }
-    } catch (error) { setStatus(error instanceof Error ? error.message : t.speechError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.speechError); }
     finally { setBusy(false); }
   }
 
@@ -187,7 +187,7 @@ export default function App() {
         setSemanticUnavailable(true);
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : t.speechError);
+      setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.speechError);
     } finally {
       setBusy(false);
     }
