@@ -75,3 +75,15 @@ def test_cors_does_not_allow_unknown_origin():
     )
 
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_cors_rejects_unused_http_methods():
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PATCH",
+        },
+    )
+
+    assert response.status_code == 400
