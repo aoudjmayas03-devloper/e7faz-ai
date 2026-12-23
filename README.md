@@ -71,6 +71,16 @@ pip install -r backend/requirements-ocr.txt
 
 If your PaddleOCR installation uses a different supported model configuration, update the adapter in `backend/app/services/ocr.py` and test each target language with real printed samples.
 
+## Production environment configuration
+
+Set these values in your hosting provider before deploying:
+
+- **Frontend build variable:** `VITE_API_URL` = the public backend base URL, for example `https://your-e7faz-api.example.com` (do not add a trailing slash). Vite embeds this value into the browser build, so rebuild the frontend after changing it.
+- **Backend runtime variable:** `E7FAZ_CORS_ORIGINS` = the exact public frontend origin, for example `https://your-e7faz-site.example.com`. Use only the scheme and hostname; do not include a page path or trailing slash.
+- For more than one trusted frontend, separate exact origins with commas. Do not use `*` for a public deployment.
+
+The backend keeps localhost origins as its default for development. Production deployments should set `E7FAZ_CORS_ORIGINS` explicitly or browser requests from the deployed frontend will be blocked by the browser's CORS policy.
+
 ## OCR API
 
 `POST /api/v1/ocr/extract` as multipart form data:
