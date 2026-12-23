@@ -21,7 +21,7 @@ const copy = {
     score: "نسبة تطابق الكلمات حرفياً", scoreNote: "هذه النسبة تقيس تطابق الكلمات فقط، ولا تثبت فهم الدرس أو صحة المعنى. راجع الاختلافات والمصطلحات العلمية.", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
     noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
     extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
-    speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.",
+    speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
     warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
@@ -38,7 +38,7 @@ const copy = {
     score: "Taux de correspondance littérale", scoreNote: "Ce taux mesure uniquement les mots identiques. Il ne prouve ni la compréhension ni l’exactitude du sens. Vérifiez les différences et les termes scientifiques.", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
     noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur.",
     extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
-    speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.",
+    speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
     warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
@@ -55,7 +55,7 @@ const copy = {
     score: "Literal word match rate", scoreNote: "This rate measures exact word matches only. It does not prove understanding or factual correctness. Review differences and scientific terms.", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
     noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission.",
     extractError: "Text extraction failed. Check the API server and OCR engine.",
-    speechError: "Transcription failed. Check speech engine installation.",
+    speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
     warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
@@ -126,7 +126,8 @@ export default function App() {
       const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
-      const recognizedText = String(payload.result?.text ?? "");
+      const recognizedText = String(payload.result?.text ?? "").trim();
+      if (!recognizedText) throw new Error(t.transcriptEmpty);
       setTranscript(recognizedText);
       const resultResponse = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
