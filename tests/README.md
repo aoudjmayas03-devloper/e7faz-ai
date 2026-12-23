@@ -17,6 +17,7 @@ Automated checks are run by GitHub Actions on pushes and pull requests to `main`
 - Speech-flow tests validate the evaluator contract; they do not benchmark faster-whisper on real recordings.
 - Semantic tests use deterministic fake embedding models for safety contracts; they do not measure semantic model quality.
 - CI passing does not prove that optional model dependencies are installed or that a hosted deployment works.
+- The local evaluation script computes aggregate CER/WER and selected critical-marker mismatch counts from an anonymous CSV; it does not run OCR or ASR models itself.
 
 ## Remaining test priorities
 
