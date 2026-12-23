@@ -62,6 +62,8 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Confirm changed negations, numbers, units, dates, and recognized science terms are highlighted for review.
 - [ ] Confirm the UI never labels semantic similarity as a correctness decision.
 - [ ] Test on a narrow mobile viewport and with keyboard-only navigation.
+- [ ] Verify microphone permission-denied and unsupported-browser messages in Arabic, French, and English.
+- [ ] Verify microphone recording is served over HTTPS (except localhost development) and tracks stop on all exit paths.
 
 ## D. Negative and privacy checks
 
