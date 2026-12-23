@@ -246,7 +246,7 @@ export default function App() {
     setSemanticUnavailable(false);
     try {
       requireApiUrl();
-      const response = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
+      const response = await fetchWithTimeout(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript }),
@@ -255,7 +255,7 @@ export default function App() {
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
       setEvaluation(payload.result as Evaluation);
       try {
-        const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
+        const semanticResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/semantic-check`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript, language }),
@@ -267,7 +267,7 @@ export default function App() {
         setSemanticUnavailable(true);
       }
     } catch (error) {
-      setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.speechError);
+      setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.speechError);
     } finally {
       setBusy(false);
     }
