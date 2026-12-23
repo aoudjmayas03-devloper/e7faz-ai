@@ -1,4 +1,7 @@
 import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
 
 from backend.app.services import semantic
 from backend.app.services.semantic import (
@@ -96,3 +99,70 @@ def test_arabic_and_western_digits_are_equivalent_for_numeric_markers():
     arabic = extract_critical_markers("النسبة ٣٠٪ والحرارة ٢٠ °C", "ar")
     western = extract_critical_markers("النسبة 30% والحرارة 20 °C", "ar")
     assert arabic == western
+
+
+
+def test_semantic_api_exposes_explainable_review_recommendation(monkeypatch):
+    import backend.app.api.semantic as semantic_api
+
+    monkeypatch.setattr(
+        semantic_api,
+        "assess_semantic_similarity",
+        lambda reference, transcript, language: {
+            "similarity": 0.82,
+            "critical_markers_match": True,
+            "missing_critical_markers": [],
+            "unexpected_critical_markers": [],
+            "requires_manual_review": True,
+            "review_recommendation": "possible_paraphrase_review",
+            "review_explanation": "Check that all lesson facts are preserved.",
+            "is_correct": None,
+            "notice": "Similarity is advisory only.",
+        },
+    )
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Plants absorb water.",
+            "transcript": "Vegetation takes in water.",
+            "language": "en",
+        },
+    )
+
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert result["review_recommendation"] == "possible_paraphrase_review"
+    assert result["review_explanation"]
+    assert result["is_correct"] is None
+    assert result["requires_manual_review"] is True
+
+
+def test_semantic_api_rejects_unsupported_language():
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Texte de référence",
+            "transcript": "Texte récité",
+            "language": "es",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_semantic_api_reports_missing_optional_model(monkeypatch):
+    import backend.app.api.semantic as semantic_api
+
+    def unavailable(*args):
+        raise RuntimeError("Semantic model is not installed.")
+
+    monkeypatch.setattr(semantic_api, "assess_semantic_similarity", unavailable)
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Reference text",
+            "transcript": "Spoken text",
+            "language": "en",
+        },
+    )
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
