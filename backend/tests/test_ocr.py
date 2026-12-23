@@ -344,7 +344,7 @@ def test_ocr_endpoint_closes_upload_after_successful_extraction(monkeypatch):
     monkeypatch.setattr(
         ocr_api,
         "_validate_image",
-        lambda content: None,
+        lambda content, expected_format: None,
     )
     monkeypatch.setattr(
         ocr_api,
@@ -368,3 +368,14 @@ def test_ocr_endpoint_closes_upload_after_successful_extraction(monkeypatch):
     assert result["ok"] is True
     assert result["result"]["text"] == "A lesson"
     assert upload.file.closed
+
+
+def test_ocr_endpoint_rejects_mime_that_does_not_match_image_bytes():
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.jpg", _png_bytes(), "image/jpeg")},
+    )
+
+    assert response.status_code == 415
+    assert "does not match" in response.json()["detail"]
