@@ -12,6 +12,7 @@ E7FAZ helps students practise recalling lessons. A student uploads images of pri
 - FastAPI OCR endpoint with image validation.
 - Optional PaddleOCR 3.x adapter (install separately; model/runtime setup is platform-dependent).
 - Editable OCR result text area.
+- Editable speech transcript with a re-evaluation action, so learners can correct recognition mistakes without recording again.
 - Basic health endpoint at `/health`.
 
 OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are installed and tested in the target environment.
@@ -94,7 +95,7 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 1. Improve OCR language/model configuration and test corpus.
 2. Browser recording and speech-to-text.
 3. Literal comparison plus optional multilingual semantic similarity (advisory only).
-4. Scoring, feedback, and automated tests.
+4. Improve explainable error categories and automated multilingual tests.
 5. Privacy review and deployment.
 
 ## Current MVP endpoints
