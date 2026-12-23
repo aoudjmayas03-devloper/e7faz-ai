@@ -52,7 +52,7 @@ def test_evaluate_rows_flags_critical_marker_changes_and_empty_output():
 
     ocr = report["printed_ocr:fr"]
     assert ocr["failed_samples"] == 1
-    assert ocr["critical_marker_mismatch_samples"] == 0
+    assert ocr["critical_marker_mismatch_samples"] == 1
     assert ocr["wer"] == 1.0
 
 
