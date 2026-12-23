@@ -26,22 +26,25 @@ async def transcribe(
     file: UploadFile = File(...),
     language: str = Form("ar"),
 ) -> dict:
-    if language not in {"ar", "fr", "en"}:
-        raise HTTPException(status_code=422, detail="Unsupported language.")
-    content_type = (file.content_type or "").split(";")[0].lower()
-    suffix = ALLOWED_TYPES.get(content_type)
-    if suffix is None:
-        raise HTTPException(
-            status_code=415,
-            detail="Unsupported audio format. Use WebM, OGG, WAV, MP3, or M4A.",
-        )
+    try:
+        if language not in {"ar", "fr", "en"}:
+            raise HTTPException(status_code=422, detail="Unsupported language.")
 
-    audio = await file.read(MAX_AUDIO_BYTES + 1)
-    await file.close()
-    if not audio:
-        raise HTTPException(status_code=400, detail="The audio file is empty.")
-    if len(audio) > MAX_AUDIO_BYTES:
-        raise HTTPException(status_code=413, detail="Audio must be 20 MB or smaller.")
+        content_type = (file.content_type or "").split(";")[0].strip().lower()
+        suffix = ALLOWED_TYPES.get(content_type)
+        if suffix is None:
+            raise HTTPException(
+                status_code=415,
+                detail="Unsupported audio format. Use WebM, OGG, WAV, MP3, or M4A.",
+            )
+
+        audio = await file.read(MAX_AUDIO_BYTES + 1)
+        if not audio:
+            raise HTTPException(status_code=400, detail="The audio file is empty.")
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="Audio must be 20 MB or smaller.")
+    finally:
+        await file.close()
 
     try:
         result = await run_in_threadpool(transcribe_audio, audio, language, suffix)
