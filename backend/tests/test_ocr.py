@@ -397,3 +397,45 @@ def test_ocr_rejects_pillow_decompression_bomb(monkeypatch):
 
     assert error.value.status_code == 413
     assert "dimensions" in error.value.detail
+
+
+def test_ocr_rejects_image_above_pixel_limit(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    from backend.app.api.ocr import _validate_image
+
+    class OversizedImage:
+        format = "PNG"
+        width = 5_001
+        height = 5_000
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def verify(self):
+            raise AssertionError("Oversized image must be rejected before verify")
+
+    monkeypatch.setattr(Image, "open", lambda _file: OversizedImage())
+
+    with pytest.raises(HTTPException) as error:
+        _validate_image(b"image-bytes", "PNG")
+
+    assert error.value.status_code == 413
+    assert "dimensions" in error.value.detail
+
+
+def test_ocr_rejects_malformed_image_payload():
+    import pytest
+    from fastapi import HTTPException
+
+    from backend.app.api.ocr import _validate_image
+
+    with pytest.raises(HTTPException) as error:
+        _validate_image(b"not-a-real-image", "PNG")
+
+    assert error.value.status_code == 400
+    assert "not a valid image" in error.value.detail
