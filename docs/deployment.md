@@ -53,7 +53,19 @@ The base backend requirements intentionally do not install large optional model 
 
 A successful `/health` response means the API process is alive. It does not prove that any optional model is installed, loaded, accurate, or ready for student use. If an optional engine is missing, its endpoint returns an unavailable response.
 
-## 5. Privacy and release checklist
+## 5. Public API abuse protection
+
+The MVP API has no user authentication or built-in per-client rate limiter. Before exposing OCR or speech endpoints to the public internet:
+
+- Configure provider-level rate limits for each API route, with stricter limits for OCR and speech.
+- Set request-body and concurrent-request limits at the hosting proxy or edge.
+- Configure usage alerts and spending limits where the host supports them.
+- Keep the service private or restrict access until these controls are active.
+- Recheck limits after changing model size or hosting resources.
+
+CORS is a browser access policy, not authentication or abuse protection. A restricted CORS list does not stop scripts or direct HTTP clients from calling a public API.
+
+## 6. Privacy and release checklist
 
 - Use HTTPS for both services.
 - Keep CORS restricted to the exact frontend origin(s).
@@ -63,6 +75,6 @@ A successful `/health` response means the API process is alive. It does not prov
 - Run the multilingual evaluation protocol in [model-evaluation-protocol.md](model-evaluation-protocol.md).
 - Publish known limitations; do not describe preliminary literal matching as a school grade or proof of comprehension.
 
-## 6. Current deployment status
+## 7. Current deployment status
 
 This document is a deployment procedure, not evidence that E7FAZ has already been deployed. Record the actual frontend URL, API URL, host configuration, model versions, and test results only after they have been verified.
