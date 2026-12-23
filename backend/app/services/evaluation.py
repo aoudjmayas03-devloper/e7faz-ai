@@ -136,6 +136,13 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
     score = round((correct_count / len(expected)) * 100, 1)
     return {
         "score": score,
+        "score_type": "literal_token_match_rate",
+        "requires_manual_review": bool(error_categories),
+        "score_explanation": (
+            "This percentage measures exact normalized word matches only. "
+            "It is not a measure of understanding or factual correctness. "
+            "Review changed terminology and critical facts manually."
+        ),
         "reference_word_count": len(expected),
         "spoken_word_count": len(spoken),
         "matched": matched,
