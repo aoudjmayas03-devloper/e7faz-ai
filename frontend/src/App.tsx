@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
-type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };
+type ErrorCategory = { type: string; severity: string; expected: string; spoken: string; explanation: string };
+type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; notice: string };
 type SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; is_correct: null; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -23,7 +24,7 @@ const copy = {
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
     warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
-    reevaluate: "إعادة التقييم بعد تصحيح النص", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.",
+    reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.",
   },
   fr: {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
@@ -40,7 +41,7 @@ const copy = {
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
     warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
-    reevaluate: "Réévaluer après correction", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.",
+    reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.",
   },
   en: {
     eyebrow: "Your revision assistant", title: "E7FAZ",
@@ -57,7 +58,7 @@ const copy = {
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
     warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
-    reevaluate: "Re-evaluate after editing", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.",
+    reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.",
   },
 };
 
@@ -229,6 +230,21 @@ export default function App() {
             {evaluation.missing.length > 0 && <p><b>{t.missing}:</b> {evaluation.missing.join("، ")}</p>}
             {evaluation.different.length > 0 && <p><b>{t.different}:</b> {evaluation.different.map(item => `${item.expected} ← ${item.spoken}`).join(" · ")}</p>}
             {evaluation.inserted.length > 0 && <p><b>{t.inserted}:</b> {evaluation.inserted.join("، ")}</p>}
+            {evaluation.error_summary && <div className="error-summary" aria-label={t.errorsTitle}>
+              <h3>{t.errorsTitle}</h3>
+              <div className="error-counts">
+                <span><strong>{evaluation.error_summary.critical}</strong> {t.critical}</span>
+                <span><strong>{evaluation.error_summary.major}</strong> {t.major}</span>
+                <span><strong>{evaluation.error_summary.review}</strong> {t.review}</span>
+                <span><strong>{evaluation.error_summary.minor}</strong> {t.minor}</span>
+              </div>
+              {evaluation.error_categories && evaluation.error_categories.length > 0 && <ul className="error-list">
+                {evaluation.error_categories.map((item, index) => <li key={item.type + "-" + index} className={"severity-" + item.severity}>
+                  <strong>{item.expected && item.spoken ? item.expected + " ← " + item.spoken : item.expected || item.spoken}</strong>
+                  <span>{item.explanation}</span>
+                </li>)}
+              </ul>}
+            </div>}
             <p className="hint">{t.warning}</p>
             {(semantic || semanticUnavailable) && <div className="semantic-result">
               <h3>{t.semanticTitle}</h3>
