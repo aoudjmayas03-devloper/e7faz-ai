@@ -95,3 +95,14 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
   outline: 3px solid #287344;
   outline-offset: 3px;
 }
+
+.diagnostics { margin: 0 0 20px; padding: 18px; border: 1px solid #dce8de; border-radius: 16px; background: #fff; }
+.diagnostics h2 { margin-bottom: 12px; }
+.diagnostic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.diagnostic-item { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px; border-radius: 10px; background: #f8fbf8; }
+.diagnostic-item strong { color: #234b30; }
+.diagnostic-state { font-size: .84rem; line-height: 1.6; overflow-wrap: anywhere; }
+.diagnostic-state.verified { color: #287344; }
+.diagnostic-state.unverified { color: #8a641c; }
+.diagnostic-state.missing { color: #a83232; }
+.diagnostic-note { margin-bottom: 0; }
