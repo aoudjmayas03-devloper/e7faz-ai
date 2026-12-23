@@ -81,6 +81,7 @@ export default function App() {
   const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const mountedRef = useRef(true);
   const t = copy[language];
   const rtl = language === "ar";
 
@@ -89,13 +90,27 @@ export default function App() {
     document.documentElement.dir = rtl ? "rtl" : "ltr";
   }, [language, rtl]);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== "inactive") {
+        try { recorder.stop(); } catch { /* The recorder may already be stopping. */ }
+      }
+      recorder?.stream.getTracks().forEach(track => track.stop());
+      recorderRef.current = null;
+      chunksRef.current = [];
+    };
+  }, []);
+
   function requireApiUrl() {
     if (!API_URL) throw new Error(t.apiNotConfigured);
   }
 
   async function extractText() {
     if (!file) return;
-    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       requireApiUrl();
@@ -123,6 +138,8 @@ export default function App() {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         chunksRef.current = [];
         stream.getTracks().forEach(track => track.stop());
+        recorderRef.current = null;
+        if (!mountedRef.current) return;
         setRecording(false);
         if (blob.size > 20 * 1024 * 1024) { setAudioBlob(null); setStatus(t.audioTooLarge); return; }
         setAudioBlob(blob);
@@ -130,6 +147,9 @@ export default function App() {
       recorder.onerror = () => {
         chunksRef.current = [];
         stream.getTracks().forEach(track => track.stop());
+        recorderRef.current = null;
+        chunksRef.current = [];
+        if (!mountedRef.current) return;
         setAudioBlob(null); setRecording(false); setStatus(t.micError);
       };
       recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
@@ -141,13 +161,16 @@ export default function App() {
   }
 
   function stopRecording() {
-    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.stop(); } catch { setStatus(t.micError); }
+    }
   }
 
   async function transcribeAndEvaluate() {
     if (!audioBlob) return;
     if (!text.trim()) { setStatus(t.noReference); return; }
-    setBusy(true); setStatus("");
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false);
     try {
       requireApiUrl();
       const extension = audioBlob.type.includes("ogg") ? "ogg" : audioBlob.type.includes("mp4") ? "m4a" : "webm";
@@ -184,6 +207,7 @@ export default function App() {
     if (!text.trim() || !transcript.trim()) return;
     setBusy(true);
     setStatus("");
+    setEvaluation(null);
     setSemantic(null);
     setSemanticUnavailable(false);
     try {
@@ -242,7 +266,7 @@ export default function App() {
         </section>
         <section className="panel">
           <h2>{t.result}</h2>
-          <textarea disabled={busy || recording} value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
+          <textarea disabled={busy || recording} value={text} onChange={event => { setText(event.target.value); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); }} placeholder={t.empty} rows={10} spellCheck />
           {ocrConfidence !== null && <p className="ocr-confidence" role="status">
             {language === "ar" ? "مؤشر ثقة محرك OCR: " : language === "fr" ? "Indice de confiance OCR : " : "OCR engine confidence: "}
             <strong>{Math.round(ocrConfidence * 100)}%</strong>
@@ -261,10 +285,12 @@ export default function App() {
           </div>
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
-          {evaluation && <div className="evaluation" aria-live="polite">
+          {transcript && <div className="transcript-editor">
             <label className="transcript-label" htmlFor="recognized-transcript">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}</label>
-            <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
+            <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => { setTranscript(event.target.value); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); }} rows={5} />
             <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
+          </div>}
+          {evaluation && <div className="evaluation" aria-live="polite">
             <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
             <p className="score-note">{t.scoreNote}</p>
             <div className="result-grid">
