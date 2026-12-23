@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
@@ -83,6 +83,11 @@ export default function App() {
   const chunksRef = useRef<Blob[]>([]);
   const t = copy[language];
   const rtl = language === "ar";
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+  }, [language, rtl]);
 
   function requireApiUrl() {
     if (!API_URL) throw new Error(t.apiNotConfigured);
