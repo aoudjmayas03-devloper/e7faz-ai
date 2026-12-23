@@ -88,7 +88,7 @@ def extract_scientific_term_counts(value: str, language: str) -> Counter[str]:
     markers: Counter[str] = Counter()
     for concept, aliases in _SCIENCE_TERMS[language].items():
         for alias in aliases:
-            pattern = re.compile(r"(?<!\\w)" + re.escape(normalize_text(alias)) + r"(?!\\w)")
+            pattern = re.compile(r"(?<!\w)" + re.escape(normalize_text(alias)) + r"(?!\w)")
             markers[f"term:{concept}"] += len(pattern.findall(normalized))
     return markers
 
