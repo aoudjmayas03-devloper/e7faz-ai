@@ -278,3 +278,14 @@ Expected: `ما` is conservatively flagged because omission can change meaning,
 but its grammatical role depends on context. The evaluator does not determine
 whether every occurrence is a negation; the learner must verify it against the
 lesson.
+
+## French `non` negation marker
+
+- Compare a reference such as `Cette solution est non saturée` with a transcript
+  that omits `non`.
+- Confirm the omitted marker is reported as a potentially critical mismatch.
+- Verify the warning asks for manual review and does not claim to interpret the
+  full sentence grammar.
+
+Expected: the explicit token `non` is preserved as a critical lexical marker.
+This does not provide complete French negation or semantic analysis.
