@@ -54,10 +54,26 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
         if detected_language not in {"ar", "fr", "en"}:
             detected_language = None
 
+        raw_language_probability = getattr(info, "language_probability", None)
+        try:
+            if isinstance(raw_language_probability, bool):
+                raise ValueError("Boolean is not a probability.")
+            language_probability = float(raw_language_probability)
+            safe_language_probability = (
+                round(language_probability, 3)
+                if math.isfinite(language_probability) and 0.0 <= language_probability <= 1.0
+                else None
+            )
+        except (TypeError, ValueError, OverflowError):
+            safe_language_probability = None
+        if detected_language is None:
+            safe_language_probability = None
+
         return {
             "text": " ".join(parts),
             "language": language,
             "detected_language": detected_language,
+            "detected_language_probability": safe_language_probability,
             "duration_seconds": safe_duration,
             "model": os.getenv("E7FAZ_WHISPER_MODEL", "base"),
         }
