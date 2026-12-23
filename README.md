@@ -16,6 +16,7 @@ E7FAZ helps students practise recalling lessons. A student uploads images of pri
 - Explainable semantic review recommendations: critical-fact review, possible paraphrase, wording review, or low similarity.
 - Semantic safeguards are grouped into separate review dimensions for negations, numeric facts, and recognized school-science terms, showing missing and unexpected markers.
 - Semantic safeguards compare selected negation, number, date, unit, and a small multilingual school-science vocabulary; every semantic result remains advisory and requires human review.
+- The semantic result groups safeguards into three review dimensions (negations, numeric facts, and recognized science terms), with missing and unexpected markers shown separately in the interface.
 - Basic health endpoint at `/health`.
 
 OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are installed and tested in the target environment.
