@@ -325,3 +325,66 @@ def test_review_dimensions_mark_matching_categories_clearly(monkeypatch):
     assert set(dimensions) == {"negations", "scientific_terms", "numeric_facts"}
     assert all(item["matches"] for item in dimensions.values())
     assert all(item["missing"] == [] and item["unexpected"] == [] for item in dimensions.values())
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "language", "expected_missing", "expected_unexpected"),
+    [
+        (
+            "La membrane plasmique contrôle les échanges.",
+            "La paroi cellulaire contrôle les échanges.",
+            "fr",
+            "term:membrane",
+            "term:cell_wall",
+        ),
+        (
+            "Aerobic respiration releases energy.",
+            "Anaerobic respiration releases energy.",
+            "en",
+            "term:aerobic_respiration",
+            "term:anaerobic_respiration",
+        ),
+        (
+            "يحدث التخمر اللبني في بعض الخلايا.",
+            "يحدث التخمر الكحولي في بعض الخلايا.",
+            "ar",
+            "term:lactic_fermentation",
+            "term:alcoholic_fermentation",
+        ),
+    ],
+)
+def test_related_but_distinct_science_terms_are_not_treated_as_synonyms(
+    monkeypatch, reference, transcript, language, expected_missing, expected_unexpected
+):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(reference, transcript, language)
+
+    assert result["critical_markers_match"] is False
+    assert expected_missing in result["missing_critical_markers"]
+    assert expected_unexpected in result["unexpected_critical_markers"]
+    assert result["review_recommendation"] == "critical_fact_review"
+    assert result["is_correct"] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "expected"),
+    [
+        (
+            "الغشاء البلازمي والجدار الخلوي والفجوة والريبوسوم",
+            "ar",
+            {"term:membrane", "term:cell_wall", "term:vacuole", "term:ribosome"},
+        ),
+        (
+            "La levure réalise une fermentation lactique ou alcoolique.",
+            "fr",
+            {"term:yeast", "term:lactic_fermentation", "term:alcoholic_fermentation"},
+        ),
+        (
+            "Bacteria use diffusion and osmosis across the cell membrane.",
+            "en",
+            {"term:bacteria", "term:diffusion", "term:osmosis", "term:membrane"},
+        ),
+    ],
+)
+def test_expanded_multilingual_science_vocabulary_is_detected(text, language, expected):
+    assert expected.issubset(extract_critical_markers(text, language))
