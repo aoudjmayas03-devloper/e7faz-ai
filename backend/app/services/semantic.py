@@ -5,6 +5,7 @@ Similarity is advisory only: it must never independently mark a recitation corre
 from __future__ import annotations
 
 import re
+from collections import Counter
 from functools import lru_cache
 from typing import Any
 
@@ -24,21 +25,27 @@ _HIGH_SIMILARITY_THRESHOLD = 0.78
 _MODERATE_SIMILARITY_THRESHOLD = 0.55
 
 
-def extract_critical_markers(value: str, language: str) -> set[str]:
-    """Extract numbers, common units, and negation words for conservative checks."""
+def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
+    """Count numbers, common units, and negations, preserving repeated facts."""
     if language not in _NEGATIONS:
         raise ValueError("Unsupported language. Choose ar, fr, or en.")
 
     normalized = normalize_text(value)
-    words = set(tokenize(normalized))
-    markers = words.intersection(_NEGATIONS[language])
+    words = tokenize(normalized)
+    markers = Counter(word for word in words if word in _NEGATIONS[language])
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
     markers.update(
         re.sub(r"\s+", "", match.group(0)).casefold()
         for match in _NUMBER_WITH_UNIT.finditer(numeric_text)
+        if match.group(0).strip()
     )
-    return {marker for marker in markers if marker}
+    return markers
+
+
+def extract_critical_markers(value: str, language: str) -> set[str]:
+    """Return unique critical markers for callers that need set semantics."""
+    return set(extract_critical_marker_counts(value, language))
 
 
 @lru_cache(maxsize=1)
@@ -63,10 +70,18 @@ def assess_semantic_similarity(
     if not reference.strip() or not transcript.strip():
         raise ValueError("Both reference and transcript must contain text.")
 
-    reference_markers = extract_critical_markers(reference, language)
-    transcript_markers = extract_critical_markers(transcript, language)
-    missing_markers = sorted(reference_markers - transcript_markers)
-    unexpected_markers = sorted(transcript_markers - reference_markers)
+    reference_markers = extract_critical_marker_counts(reference, language)
+    transcript_markers = extract_critical_marker_counts(transcript, language)
+    missing_markers = sorted(
+        marker
+        for marker, count in (reference_markers - transcript_markers).items()
+        for _ in range(count)
+    )
+    unexpected_markers = sorted(
+        marker
+        for marker, count in (transcript_markers - reference_markers).items()
+        for _ in range(count)
+    )
 
     model = _load_model()
     embeddings = model.encode(
