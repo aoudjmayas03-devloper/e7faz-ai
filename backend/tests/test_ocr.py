@@ -505,3 +505,31 @@ def test_extract_text_ignores_invalid_confidence_values():
 
     assert texts == ["valid", "nan", "too high", "negative", "infinite"]
     assert scores == [0.92]
+
+
+def test_extract_text_returns_empty_result_without_confidence(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    class EmptyEngine:
+        def predict(self, *, input):
+            return []
+
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: EmptyEngine())
+
+    result = ocr.extract_text(_png_bytes(), "ar")
+
+    assert result == {
+        "text": "",
+        "lines": [],
+        "confidence": None,
+        "line_count": 0,
+        "language": "ar",
+    }
