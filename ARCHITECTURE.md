@@ -1,111 +1,66 @@
-# E7FAZ — Initial Technical Architecture
+# E7FAZ — Technical Architecture
 
-## 1. Principles
+## Principles
 
 - Modular OCR, speech, semantic, and scoring components.
 - User correction before evaluation; OCR is not ground truth.
-- Explainable feedback for each flagged segment.
-- Privacy by default: guest sessions, short-lived data, no audio retention by default.
+- Explainable feedback.
+- Guest sessions and short-lived data.
 - Hybrid AI: existing models plus a project-owned evaluation pipeline.
 
-## 2. High-level design
+## Current request flow
 
 ```text
 Browser (React + TypeScript)
-  ├── Upload lesson images
-  ├── Review/correct OCR text
-  ├── Record audio (MediaRecorder)
-  └── Display evaluation
-          | HTTPS / JSON / multipart
+  └── Image upload + language selection
+          | multipart/form-data
           v
-FastAPI backend
-  ├── Session API
-  ├── Document API
-  ├── Practice API
-  └── Evaluation API
+FastAPI POST /api/v1/ocr/extract
+  ├── Validate language
+  ├── Validate content type and image signature
+  ├── Enforce 5 MB limit
+  └── OCR service adapter
           |
           v
-Services
-  ├── OCR adapter
-  ├── Speech-to-text adapter
-  ├── Text normalization and alignment
-  ├── Multilingual semantic similarity
-  ├── Critical-fact checks
-  └── Scoring and feedback
+PaddleOCR (optional local dependency)
           |
           v
-Temporary session storage
+Editable extracted text in browser
 ```
 
-## 3. Frontend
+## Frontend
 
-Stack: React, TypeScript, Vite.
+React, TypeScript, Vite. The current interface supports Arabic, French, and English labels, image selection, OCR submission, and editing extracted text. The browser sends the image directly to the API; it does not persist the image.
 
-MVP screens: Home, Upload, Text Review, Practice, Processing, Results.
+## Backend
 
-Later: History, Settings, optional accounts.
+Python and FastAPI. Current routes:
+- `GET /health`
+- `POST /api/v1/ocr/extract`
 
-Request microphone permission only after an explicit user action. Use MediaRecorder where supported, show recording state, and handle permission denial and unsupported formats. Never record in the background.
+The OCR endpoint accepts one JPEG, PNG, or WEBP image up to 5 MB. It validates the decoded image format, processes bytes in memory, and returns extracted lines, text, line count, and average line confidence where available.
 
-## 4. Backend
+## OCR adapter
 
-Stack: Python, FastAPI.
+PaddleOCR is an optional dependency because PaddlePaddle installation differs by platform and hardware. Install a compatible PaddlePaddle runtime using its official installation selector, then install `backend/requirements-ocr.txt`. The adapter lazily initializes language-specific engines for Arabic (`ar`), French (`fr`), and English (`en`). These configurations must be validated against actual printed samples; do not assume equal quality across languages.
 
-Initial API contract:
+## Next AI stages
 
-| Method | Route | Purpose |
-|---|---|---|
-| POST | /api/v1/sessions | Create temporary guest session |
-| POST | /api/v1/documents/upload | Upload printed lesson images |
-| POST | /api/v1/documents/extract | Run OCR |
-| PATCH | /api/v1/documents/{document_id} | Save corrected reference text |
-| POST | /api/v1/practice/start | Start practice attempt |
-| POST | /api/v1/practice/submit | Submit recorded audio |
-| GET | /api/v1/practice/{practice_id}/status | Check processing |
-| GET | /api/v1/evaluations/{evaluation_id} | Get feedback in active session |
-| DELETE | /api/v1/sessions/{session_id} | Delete session data |
+1. Build a representative, permission-safe printed-text test set for all three languages.
+2. Measure OCR character/word error rate and fix orientation/layout issues.
+3. Add browser recording and a speech-to-text adapter.
+4. Align reference and transcript.
+5. Use semantic similarity only to identify candidate paraphrases.
+6. Check negations, numbers, dates, units, names, and scientific terms separately.
+7. Generate explainable feedback and calibrated scoring.
 
-## 5. AI pipeline
+## Security and privacy baseline
 
-### OCR
-Benchmark PaddleOCR models on representative printed Arabic, French, and English pages. Validate orientation, resolution, contrast, and text direction. Keep OCR behind an adapter.
-
-### Speech
-Evaluate faster-whisper or another suitable speech-to-text engine. Benchmark each language for accuracy, latency, memory, and cost. Do not promise cloud inference until hosting is tested.
-
-### Evaluation
-1. Normalize whitespace and harmless punctuation.
-2. Preserve negations, numbers, dates, units, and scientific names.
-3. Align reference and transcript.
-4. Detect exact matches, substitutions, and omissions.
-5. Use multilingual similarity to identify candidate paraphrases.
-6. Run critical-fact checks independently.
-7. Mark uncertain cases for review.
-8. Produce explainable score and feedback.
-
-Embeddings indicate similarity, not factual correctness. Semantic similarity must not override critical-fact checks.
-
-## 6. Data lifecycle
-
-- Generate random, unguessable session IDs.
-- Scope images, audio, transcripts, and results to a session.
-- Do not store audio after transcription by default.
-- Delete temporary data on user request or inactivity expiry (initial target: 30 minutes).
-- Keep uploads out of public static folders and backups.
-- Never log user content.
-
-## 7. Security baseline
-
-- Validate MIME type and file signatures.
-- Limit file size, image count, and recording duration.
-- Generate server-side filenames; never trust supplied paths.
+- Enforce upload limits and validate file signatures.
+- Do not trust user-provided filenames or paths.
+- Keep uploaded bytes in memory where practical.
+- Do not log lesson contents.
 - Restrict CORS to the production frontend origin.
 - Use HTTPS in production.
-- Store secrets in environment variables or a secrets manager.
 - Add rate limits and request timeouts before public deployment.
-- Do not expose internal exception details.
-- Test session isolation and deletion.
-
-## 8. Deployment
-
-Develop and benchmark locally first. A free host may not support continuous inference for large OCR or speech models. Keep model inference separable from the API so it can later run in a dedicated worker or service.
+- Implement session expiry and explicit deletion before retaining user content.
