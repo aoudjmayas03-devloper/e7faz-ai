@@ -42,6 +42,7 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 ## C. Frontend manual checks
 
 - [ ] Switch between Arabic, French, and English. Layout direction and labels update.
+- [ ] Confirm the document language and direction metadata update with the selected language (RTL for Arabic, LTR for French/English).
 - [ ] Select a valid JPEG, PNG, and WEBP sample.
 - [ ] Confirm an image over 5 MB is rejected before upload.
 - [ ] Confirm unsupported file formats are rejected.
