@@ -42,6 +42,7 @@ def run_speech(path: Path, language: str) -> dict:
         "language": language,
         "status": "ok" if result.get("text", "").strip() else "no_speech_detected",
         "detected_language": result.get("detected_language"),
+        "detected_language_probability": result.get("detected_language_probability"),
         "duration_seconds": result.get("duration_seconds"),
         "model": result.get("model"),
         "elapsed_seconds": round(time.perf_counter() - started, 3),
@@ -89,7 +90,12 @@ def public_report(report: dict, engine: str) -> dict:
     common = {"task", "language", "status", "elapsed_seconds", "text_content_printed"}
     engine_fields = {
         "ocr": {"line_count", "confidence"},
-        "speech": {"detected_language", "duration_seconds", "model"},
+        "speech": {
+            "detected_language",
+            "detected_language_probability",
+            "duration_seconds",
+            "model",
+        },
         "semantic": {
             "similarity",
             "critical_markers_match",
