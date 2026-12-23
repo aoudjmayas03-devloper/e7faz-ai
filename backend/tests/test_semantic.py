@@ -8,11 +8,14 @@ from backend.app.services.semantic import (
 
 
 class FakeModel:
+    def __init__(self, similarity=0.8):
+        self.similarity = similarity
+
     def encode(self, texts, normalize_embeddings, convert_to_numpy):
         assert normalize_embeddings is True
         assert convert_to_numpy is True
         # Deterministic stand-in: tests the safety contract, not model quality.
-        return [[1.0, 0.0], [0.8, 0.6]]
+        return [[1.0, 0.0], [self.similarity, (1 - self.similarity**2) ** 0.5]]
 
 
 @pytest.mark.parametrize(
@@ -32,14 +35,16 @@ def test_unsupported_language_is_rejected():
         extract_critical_markers("Hello", "es")
 
 
-def test_semantic_similarity_is_advisory_and_never_sets_correctness(monkeypatch):
-    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel())
+def test_high_similarity_is_only_a_possible_paraphrase_for_human_review(monkeypatch):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.8))
     result = assess_semantic_similarity(
         "Plants absorb water.", "Vegetation takes in water.", "en"
     )
     assert result["similarity"] == 0.8
     assert result["is_correct"] is None
     assert result["critical_markers_match"] is True
+    assert result["requires_manual_review"] is True
+    assert result["review_recommendation"] == "possible_paraphrase_review"
     assert "advisory only" in result["notice"]
 
 
@@ -51,16 +56,35 @@ def test_semantic_similarity_is_advisory_and_never_sets_correctness(monkeypatch)
         ("لا تحتاج النبتة ٣٠٪", "تحتاج النبتة ٤٠٪", "ar"),
     ],
 )
-def test_changed_negation_or_number_requires_manual_review(
+def test_changed_negation_or_number_overrides_similarity_and_requires_review(
     monkeypatch, reference, transcript, language
 ):
-    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel())
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
     result = assess_semantic_similarity(reference, transcript, language)
+    assert result["similarity"] == 0.99
     assert result["critical_markers_match"] is False
     assert result["requires_manual_review"] is True
+    assert result["review_recommendation"] == "critical_fact_review"
     assert result["is_correct"] is None
     assert result["missing_critical_markers"]
     assert result["unexpected_critical_markers"]
+
+
+@pytest.mark.parametrize(
+    ("similarity", "expected"),
+    [
+        (0.7, "wording_review"),
+        (0.3, "low_similarity_review"),
+    ],
+)
+def test_moderate_and_low_similarity_are_never_automatically_accepted(
+    monkeypatch, similarity, expected
+):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(similarity))
+    result = assess_semantic_similarity("Plants absorb water.", "Plants use light.", "en")
+    assert result["review_recommendation"] == expected
+    assert result["requires_manual_review"] is True
+    assert result["is_correct"] is None
 
 
 def test_empty_transcript_is_rejected():
