@@ -1,6 +1,6 @@
 # E7FAZ implementation status
 
-Last reviewed: 2026-12-23 (after speech runtime prerequisite correction and CI verification)
+Last reviewed: 2026-12-23 (after evaluation-dataset validation and CI verification)
 Branch: `main`
 
 This document separates repository implementation from work that still requires a real environment, model weights, human-reviewed data, or owner action. A green CI run does not mean the application is deployed or that optional AI models have been validated.
@@ -21,7 +21,8 @@ This document separates repository implementation from work that still requires 
 - OCR and semantic API inference failures are sanitized so unexpected internal exception details and filesystem paths are not returned to clients; endpoint tests cover this behavior.
 - Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
-- CI checks for backend tests and frontend production build; latest verified run for commit `92cdf937` succeeded (run `51456205451`).
+- Evaluation CLI rejects an empty CSV with a clear command-line error; tests cover empty-dataset rejection and task/language metric aggregation.
+- CI checks for backend tests and frontend production build; runs `51456701335` (application/test changes) and `51456721904` (documentation update) both completed successfully on `main`.
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
