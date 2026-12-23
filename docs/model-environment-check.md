@@ -1,8 +1,7 @@
 # Model environment check
 
 Before installing optional AI runtimes or downloading model weights, inspect
-whether the current Python environment has the required packages and system
-tools. From the repository root, run:
+whether the current Python environment has the required packages. From the repository root, run:
 
 ```bash
 python -m backend.scripts.check_model_environment
@@ -10,8 +9,9 @@ python -m backend.scripts.check_model_environment
 
 The report checks Python version, package discoverability and distribution
 versions for PaddlePaddle, PaddleOCR, faster-whisper, and Sentence Transformers.
-It also checks whether FFmpeg is on PATH. Missing optional packages are
-reported separately by engine.
+Missing optional packages are reported separately by engine. The speech
+check does not require a system-level FFmpeg executable: faster-whisper uses
+PyAV, which bundles the FFmpeg libraries it needs.
 
 For automation that should fail when any optional engine prerequisites are
 missing, use:
