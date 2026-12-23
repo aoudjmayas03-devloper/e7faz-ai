@@ -39,7 +39,11 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
             vad_filter=True,
             beam_size=3,
         )
-        parts = [segment.text.strip() for segment in segments if segment.text.strip()]
+        parts = []
+        for segment in segments:
+            segment_text = getattr(segment, "text", None)
+            if isinstance(segment_text, str) and segment_text.strip():
+                parts.append(segment_text.strip())
         try:
             duration = float(info.duration)
             safe_duration = round(duration, 2) if duration >= 0 and math.isfinite(duration) else None
