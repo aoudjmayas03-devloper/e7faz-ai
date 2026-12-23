@@ -99,7 +99,7 @@ Run from the repository root:
 python -m backend.scripts.evaluate_dataset .\private-evaluation.csv --output .\private-report.json
 ```
 
-The report is grouped separately by task and language. CER uses NFC Unicode text with collapsed whitespace while preserving case, punctuation, and diacritics; WER uses whitespace-separated words. Selected critical-marker mismatch counts are a review aid, not a complete factual verification system. Keep the CSV and report private; do not commit lesson text, transcripts, or recordings.
+The report is grouped separately by task and language. CER uses NFC Unicode text with collapsed whitespace while preserving case, punctuation, and diacritics; WER uses whitespace-separated words. Selected critical-marker mismatch counts are a review aid, not a complete factual verification system. Keep the CSV and report private; do not commit lesson text, transcripts, or recordings. The script rejects an empty CSV so an empty report cannot be mistaken for a completed evaluation.
 
 ## 8. Release gate
 
