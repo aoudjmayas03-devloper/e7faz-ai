@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -78,5 +79,18 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
             "model": os.getenv("E7FAZ_WHISPER_MODEL", "base"),
         }
     finally:
-        if temp_path and Path(temp_path).exists():
-            Path(temp_path).unlink()
+        if temp_path:
+            try:
+                Path(temp_path).unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                active_error = sys.exc_info()[1]
+                if active_error is None:
+                    raise RuntimeError(
+                        "Temporary audio file could not be removed."
+                    ) from cleanup_error
+                # Preserve the original inference exception while recording that
+                # temporary-file cleanup also needs attention.
+                if hasattr(active_error, "add_note"):
+                    active_error.add_note(
+                        "E7FAZ could not remove a temporary audio file after failure."
+                    )
