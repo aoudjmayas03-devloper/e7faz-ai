@@ -37,6 +37,17 @@ app.include_router(speech_router)
 app.include_router(semantic_router)
 
 
+@app.middleware("http")
+async def add_privacy_and_security_headers(request, call_next):
+    """Prevent sensitive API responses from being cached by browsers or proxies."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "e7faz-api"}
