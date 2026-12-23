@@ -95,7 +95,8 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 1. Improve OCR language/model configuration and test corpus.
 2. Browser recording and speech-to-text.
 3. Literal comparison plus optional multilingual semantic similarity (advisory only).
-4. Improve explainable error categories and automated multilingual tests.
+4. Show explainable error categories (critical facts, omissions, terminology changes, and extra words) in the results UI.
+5. Expand multilingual tests and review OCR/speech model accuracy before deployment.
 5. Privacy review and deployment.
 
 ## Current MVP endpoints
@@ -107,7 +108,7 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 ### Practice evaluation baseline
 
-The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, and inserted words. Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity and flags selected numeric/unit/negation changes, but never decides correctness.
+The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, inserted words, and a preliminary severity breakdown (critical facts, omissions, terminology changes, and extra words). Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity and flags selected numeric/unit/negation changes, but never decides correctness.
 
 ### Run backend tests
 
