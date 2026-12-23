@@ -69,6 +69,8 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Invalid and oversized uploads are rejected.
 - [ ] Audio temporary files are removed after successful and failed processing.
 - [ ] No lesson content, transcript, audio, or credentials appear in logs.
+- [ ] Public API rate limits and concurrent-request limits are active before public access; CORS is not treated as authentication.
+- [ ] Hosting usage alerts/spending limits are configured where available.
 - [ ] CORS allows only the configured frontend origin(s) in production.
 - [ ] HTTPS is enabled for both frontend and API.
 
