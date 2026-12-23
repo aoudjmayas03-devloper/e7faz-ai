@@ -264,3 +264,35 @@ def test_scientific_term_substitution_requires_critical_review(
 )
 def test_scientific_term_lexicon_detects_known_school_terms(text, language, expected):
     assert expected.issubset(extract_critical_markers(text, language))
+
+
+
+def test_semantic_result_groups_differences_by_review_dimension(monkeypatch):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(
+        "Plants do not need 5 kg. The nucleus is important.",
+        "Plants need 6 kg. The cytoplasm is important.",
+        "en",
+    )
+    dimensions = {item["dimension"]: item for item in result["review_dimensions"]}
+    assert dimensions["negations"]["matches"] is False
+    assert dimensions["negations"]["missing"] == ["not"]
+    assert dimensions["numeric_facts"]["matches"] is False
+    assert "5kg" in dimensions["numeric_facts"]["missing"]
+    assert "6kg" in dimensions["numeric_facts"]["unexpected"]
+    assert dimensions["scientific_terms"]["matches"] is False
+    assert "term:nucleus" in dimensions["scientific_terms"]["missing"]
+    assert "term:cytoplasm" in dimensions["scientific_terms"]["unexpected"]
+
+
+def test_review_dimensions_mark_matching_categories_clearly(monkeypatch):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.9))
+    result = assess_semantic_similarity(
+        "La cellule contient 20 °C.",
+        "La cellule contient 20 °C.",
+        "fr",
+    )
+    dimensions = {item["dimension"]: item for item in result["review_dimensions"]}
+    assert set(dimensions) == {"negations", "scientific_terms", "numeric_facts"}
+    assert all(item["matches"] for item in dimensions.values())
+    assert all(item["missing"] == [] and item["unexpected"] == [] for item in dimensions.values())
