@@ -157,3 +157,46 @@ def test_french_elided_negation_is_preserved_as_a_critical_marker(reference, tra
         item["type"] == "critical_fact_mismatch" and item["expected"] == "ne"
         for item in result["error_categories"]
     )
+
+@pytest.mark.parametrize(
+    ("reference", "transcript"),
+    [
+        ("Plants don't need water.", "Plants do need water."),
+        ("The cell cannot divide.", "The cell can divide."),
+        ("Bacteria aren't plants.", "Bacteria are plants."),
+        ("The process didn't occur.", "The process did occur."),
+    ],
+)
+def test_english_contracted_negation_remains_critical(reference, transcript):
+    result = compare_transcripts(reference, transcript)
+    assert "not" in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == "not"
+        for item in result["error_categories"]
+    )
+    assert result["spelling_review_count"] == 0
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "marker"),
+    [
+        ("النبات لا يحتاج الماء", "النبات يحتاج الماء", "لا"),
+        ("لم تمتص الخلايا الماء", "تمتص الخلايا الماء", "لم"),
+        ("لن تنمو البذرة", "تنمو البذرة", "لن"),
+        ("هذا الكائن ليس نباتا", "هذا الكائن نباتا", "ليس"),
+    ],
+)
+def test_arabic_negation_remains_critical_when_omitted(reference, transcript, marker):
+    result = compare_transcripts(reference, transcript)
+    assert marker in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == marker
+        for item in result["error_categories"]
+    )
+    assert result["spelling_review_count"] == 0
+
+
+def test_english_negative_contraction_and_expanded_form_tokenize_equally():
+    assert tokenize("Plants don't need water.") == tokenize("Plants do not need water.")
+    assert tokenize("The cell cannot divide.") == tokenize("The cell can not divide.")
+
