@@ -13,7 +13,7 @@ model weights are available.
   memory, CPU time, and internet access.
 - OCR requires a compatible PaddlePaddle installation as described in
   [PaddlePaddle's official installation guide](https://www.paddlepaddle.org.cn/en/install/quick).
-- Speech requires the optional faster-whisper package and FFmpeg.
+- Speech requires the optional faster-whisper package. Audio decoding uses PyAV, which bundles the FFmpeg libraries; a separate system FFmpeg executable is not required.
 - Semantic review requires Sentence Transformers; its first run downloads the
   multilingual embedding model configured by E7FAZ.
 
