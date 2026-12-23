@@ -17,7 +17,7 @@ _NEGATIONS = {
     "en": {"no", "not", "never", "none", "without", "neither"},
 }
 _NUMBER_WITH_UNIT = re.compile(
-    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
+    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
     flags=re.IGNORECASE,
 )
 
