@@ -8,10 +8,11 @@ router = APIRouter(prefix="/api/v1/ocr", tags=["OCR"])
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+MIME_FORMATS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 LANGUAGE_MAP = {"ar": "ar", "fr": "fr", "en": "en"}
 
 
-def _validate_image(content: bytes) -> None:
+def _validate_image(content: bytes, expected_format: str) -> None:
     """Validate decoded image format and pixel count without blocking the event loop."""
     from io import BytesIO
 
@@ -21,8 +22,11 @@ def _validate_image(content: bytes) -> None:
             if image.width * image.height > 25_000_000:
                 raise HTTPException(status_code=413, detail="Image dimensions are too large.")
             image.verify()
-        if image_format not in ALLOWED_FORMATS:
-            raise HTTPException(status_code=415, detail="Unsupported image format.")
+        if image_format not in ALLOWED_FORMATS or image_format != expected_format:
+            raise HTTPException(
+                status_code=415,
+                detail="Image content does not match its declared file type.",
+            )
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(
             status_code=400, detail="The uploaded file is not a valid image."
@@ -43,7 +47,8 @@ async def extract_image_text(
             )
 
         content_type = (file.content_type or "").split(";")[0].strip().lower()
-        if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        expected_format = MIME_FORMATS.get(content_type)
+        if expected_format is None:
             raise HTTPException(
                 status_code=415,
                 detail="Unsupported image type. Upload a JPEG, PNG, or WEBP image.",
@@ -57,7 +62,7 @@ async def extract_image_text(
     finally:
         await file.close()
 
-    await run_in_threadpool(_validate_image, content)
+    await run_in_threadpool(_validate_image, content, expected_format)
 
     try:
         result = await run_in_threadpool(extract_text, content, LANGUAGE_MAP[language])
