@@ -46,6 +46,15 @@ def _is_critical_token(token: str) -> bool:
     )
 
 
+def _looks_like_spelling_variant(expected: str, spoken: str) -> bool:
+    """Flag close non-critical token pairs for spelling review, never auto-correct them."""
+    if _is_critical_token(expected) or _is_critical_token(spoken):
+        return False
+    if min(len(expected), len(spoken)) < 4 or abs(len(expected) - len(spoken)) > 2:
+        return False
+    return SequenceMatcher(a=expected, b=spoken, autojunk=False).ratio() >= 0.82
+
+
 def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
     """Compare two texts and return an explainable token-level report."""
     expected = tokenize(reference)
@@ -101,14 +110,18 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
                 spoken_token = spoken_part[index]
                 different.append({"expected": expected_token, "spoken": spoken_token})
                 critical = _is_critical_token(expected_token) or _is_critical_token(spoken_token)
+                spelling_like = not critical and _looks_like_spelling_variant(expected_token, spoken_token)
                 error_categories.append({
-                    "type": "critical_fact_mismatch" if critical else "terminology_change",
-                    "severity": "critical" if critical else "review",
+                    "type": "critical_fact_mismatch" if critical else ("spelling_review" if spelling_like else "terminology_change"),
+                    "severity": "critical" if critical else ("minor" if spelling_like else "review"),
                     "expected": expected_token,
                     "spoken": spoken_token,
                     "explanation": (
                         "A number, unit, date, or negation may have changed; manual verification is required."
-                        if critical else "The wording differs; check whether the meaning is still equivalent."
+                        if critical else (
+                            "These words are similar in spelling; check whether this is a transcription or spelling error."
+                            if spelling_like else "The wording differs; check whether the meaning is still equivalent."
+                        )
                     ),
                 })
             for token in expected_part[paired:]:
@@ -137,6 +150,7 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
     return {
         "score": score,
         "score_type": "literal_token_match_rate",
+        "spelling_review_count": sum(item["type"] == "spelling_review" for item in error_categories),
         "requires_manual_review": bool(error_categories),
         "score_explanation": (
             "This percentage measures exact normalized word matches only. "
