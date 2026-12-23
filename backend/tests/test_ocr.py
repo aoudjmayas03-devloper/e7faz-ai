@@ -151,3 +151,31 @@ def test_clean_recognized_lines_normalizes_spacing_and_unicode_only():
         "النَّبات يحتاج ٣٠٪ ماء",
         "La température est 20 °C.",
     ]
+
+
+def test_ocr_endpoint_rejects_images_with_too_many_pixels(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    class OversizedImage:
+        format = "PNG"
+        width = 5_001
+        height = 5_000
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def verify(self):
+            return None
+
+    monkeypatch.setattr(ocr_api.Image, "open", lambda *args, **kwargs: OversizedImage())
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("large.png", b"synthetic-image", "image/png")},
+    )
+
+    assert response.status_code == 413
+    assert "dimensions" in response.json()["detail"]
