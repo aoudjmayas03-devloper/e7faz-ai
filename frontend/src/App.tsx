@@ -66,7 +66,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);\n  const [semantic, setSemantic] = useState<SemanticResult | null>(null);\n  const [semanticUnavailable, setSemanticUnavailable] = useState(false);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [semantic, setSemantic] = useState<SemanticResult | null>(null);
+  const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const t = copy[language];
