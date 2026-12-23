@@ -119,6 +119,37 @@ def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
     return markers
 
 
+def build_review_dimensions(
+    reference_markers: Counter[str],
+    transcript_markers: Counter[str],
+    language: str,
+) -> list[dict[str, Any]]:
+    """Group marker differences into learner-readable review dimensions."""
+    negations = _NEGATIONS[language]
+    dimensions = (
+        ("negations", lambda marker: marker in negations),
+        ("scientific_terms", lambda marker: marker.startswith("term:")),
+        ("numeric_facts", lambda marker: marker not in negations and not marker.startswith("term:")),
+    )
+    result: list[dict[str, Any]] = []
+    for name, belongs in dimensions:
+        reference = Counter({key: count for key, count in reference_markers.items() if belongs(key)})
+        transcript = Counter({key: count for key, count in transcript_markers.items() if belongs(key)})
+        missing = sorted(
+            marker for marker, count in (reference - transcript).items() for _ in range(count)
+        )
+        unexpected = sorted(
+            marker for marker, count in (transcript - reference).items() for _ in range(count)
+        )
+        result.append({
+            "dimension": name,
+            "matches": not missing and not unexpected,
+            "missing": missing,
+            "unexpected": unexpected,
+        })
+    return result
+
+
 def extract_critical_markers(value: str, language: str) -> set[str]:
     """Return unique critical markers for callers that need set semantics."""
     return set(extract_critical_marker_counts(value, language))
@@ -195,8 +226,13 @@ def assess_semantic_similarity(
             "The texts appear substantially different. Review the recitation manually."
         )
 
+    review_dimensions = build_review_dimensions(
+        reference_markers, transcript_markers, language
+    )
+
     return {
         "similarity": round(similarity, 4),
+        "review_dimensions": review_dimensions,
         "critical_markers_match": critical_match,
         "missing_critical_markers": missing_markers,
         "unexpected_critical_markers": unexpected_markers,
