@@ -119,6 +119,7 @@ def test_transcription_temporary_file_is_removed_after_success(monkeypatch):
     result = speech.transcribe_audio(b"fake-audio", "en", ".webm")
 
     assert result["text"] == "Recognized words"
+    assert result["detected_language_probability"] == 0.91
     assert len(created_paths) == 1
     assert not created_paths[0].exists()
 
