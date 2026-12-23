@@ -52,6 +52,7 @@ const copy = {
     noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح وأنه غير مستخدم من تطبيق آخر.", micDenied: "تم رفض إذن الميكروفون. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.", micUnsupported: "التسجيل غير مدعوم في هذا المتصفح أو السياق. افتح الموقع عبر HTTPS أو استخدم متصفحاً حديثاً.",
     extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
     languageMismatch: "تنبيه: اللغة المكتشفة في التسجيل تختلف عن لغة الدرس المختارة. راجع النص يدوياً قبل التقييم.",
+    languageDetectionNote: "اكتشاف اللغة آلي وقد يخطئ، خصوصاً في التسجيلات القصيرة أو غير الواضحة. راجع النص بنفسك.",
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت. يبقى في ذاكرة الصفحة حتى نجاح التقييم الحرفي، ولا يُحفظ في حساب أو سجل دائم.",
@@ -72,6 +73,7 @@ const copy = {
     noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur et qu’aucune autre application ne l’utilise.", micDenied: "Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.", micUnsupported: "L’enregistrement n’est pas pris en charge par ce navigateur ou ce contexte. Ouvrez le site en HTTPS ou utilisez un navigateur récent.",
     extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
     languageMismatch: "Attention : la langue détectée dans l’enregistrement diffère de la langue de la leçon. Vérifiez manuellement le texte avant l’évaluation.",
+    languageDetectionNote: "La détection automatique peut se tromper, notamment avec un enregistrement court ou peu clair. Vérifiez le texte vous-même.",
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L’audio est envoyé temporairement au serveur puis le fichier temporaire est supprimé. Il reste en mémoire dans la page jusqu’à la comparaison, sans être enregistré dans un compte ni un historique.",
@@ -92,6 +94,7 @@ const copy = {
     noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission and make sure another app is not using it.", micDenied: "Microphone permission was denied. Allow microphone access in your browser settings.", micUnsupported: "Recording is not supported by this browser or context. Open the site over HTTPS or use a modern browser.",
     extractError: "Text extraction failed. Check the API server and OCR engine.",
     languageMismatch: "Warning: the language detected in the recording differs from the selected lesson language. Review the transcript manually before evaluation.",
+    languageDetectionNote: "Automatic language detection can be wrong, especially with short or unclear recordings. Review the transcript yourself.",
     speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is sent temporarily to the server and the temporary file is deleted after processing. It remains in page memory until the comparison succeeds and is not saved to an account or history.",
@@ -407,6 +410,7 @@ export default function App() {
           <p className="hint">{t.privacy}</p>
           {transcript && <div className="transcript-editor">
             <label className="transcript-label" htmlFor="recognized-transcript">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}</label>
+            <p className="hint">{t.languageDetectionNote}</p>
             {detectedLanguage && detectedLanguage !== language && <p className="status" role="alert">{t.languageMismatch} ({language === "ar" ? "العربية" : language === "fr" ? "Français" : "English"} ← {detectedLanguage === "ar" ? "العربية" : detectedLanguage === "fr" ? "Français" : "English"})</p>}
             <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => { setTranscript(event.target.value); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); }} rows={5} />
             <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
