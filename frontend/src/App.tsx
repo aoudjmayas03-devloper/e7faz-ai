@@ -22,7 +22,8 @@ const copy = {
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
-    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.",
+    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
+    reevaluate: "إعادة التقييم بعد تصحيح النص", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.",
   },
   fr: {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
@@ -38,7 +39,8 @@ const copy = {
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
-    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.",
+    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
+    reevaluate: "Réévaluer après correction", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.",
   },
   en: {
     eyebrow: "Your revision assistant", title: "E7FAZ",
@@ -54,7 +56,8 @@ const copy = {
     speechError: "Transcription failed. Check speech engine installation.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
-    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.",
+    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
+    reevaluate: "Re-evaluate after editing", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.",
   },
 };
 
@@ -142,6 +145,40 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  async function reevaluateTranscript() {
+    if (!text.trim() || !transcript.trim()) return;
+    setBusy(true);
+    setStatus("");
+    setSemantic(null);
+    setSemanticUnavailable(false);
+    try {
+      const response = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference_text: text, transcript }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
+      setEvaluation(payload.result as Evaluation);
+      try {
+        const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference_text: text, transcript, language }),
+        });
+        const semanticPayload = await semanticResponse.json();
+        if (!semanticResponse.ok) throw new Error("semantic-unavailable");
+        setSemantic(semanticPayload.result as SemanticResult);
+      } catch {
+        setSemanticUnavailable(true);
+      }
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : t.speechError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="page" dir={rtl ? "rtl" : "ltr"}>
       <section className="workspace">
@@ -180,6 +217,7 @@ export default function App() {
           {evaluation && <div className="evaluation" aria-live="polite">
             <label className="transcript-label">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}
               <textarea className="transcript-box" value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
+              <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
             </label>
             <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
             <div className="result-grid">
