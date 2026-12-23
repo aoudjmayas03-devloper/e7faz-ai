@@ -305,3 +305,65 @@ def test_ocr_endpoint_closes_upload_after_invalid_language():
         raise AssertionError("Expected unsupported language")
 
     assert upload.file.closed
+
+
+def test_ocr_endpoint_closes_empty_upload_after_rejection():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.ocr import extract_image_text
+
+    upload = UploadFile(
+        filename="empty.png",
+        file=BytesIO(b""),
+        headers={"content-type": "image/png"},
+    )
+
+    try:
+        asyncio.run(extract_image_text(language="en", file=upload))
+    except HTTPException as error:
+        assert error.status_code == 400
+    else:
+        raise AssertionError("Expected empty image rejection")
+
+    assert upload.file.closed
+
+
+def test_ocr_endpoint_closes_upload_after_successful_extraction(monkeypatch):
+    import asyncio
+    from io import BytesIO
+
+    from starlette.datastructures import UploadFile
+
+    import backend.app.api.ocr as ocr_api
+
+    monkeypatch.setattr(
+        ocr_api,
+        "_validate_image",
+        lambda content: None,
+    )
+    monkeypatch.setattr(
+        ocr_api,
+        "extract_text",
+        lambda image_bytes, language: {
+            "text": "A lesson",
+            "lines": ["A lesson"],
+            "confidence": 0.9,
+            "line_count": 1,
+            "language": language,
+        },
+    )
+    upload = UploadFile(
+        filename="lesson.png",
+        file=BytesIO(_png_bytes()),
+        headers={"content-type": "image/png"},
+    )
+
+    result = asyncio.run(extract_image_text(language="en", file=upload))
+
+    assert result["ok"] is True
+    assert result["result"]["text"] == "A lesson"
+    assert upload.file.closed
