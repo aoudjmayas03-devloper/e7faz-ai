@@ -241,5 +241,13 @@ Expected: malformed metadata is returned as unavailable (null) without
 4. Confirm the frontend shows a localized mismatch warning and keeps the transcript editable.
 5. Repeat with matching lesson and spoken languages; no mismatch warning should appear.
 6. Repeat with a short or unclear recording and verify the learner-facing note explains that automatic detection can be wrong.
+7. Simulate valid detection probabilities below 0.60, at 0.60, and above 0.60; only
+   the latter two should permit the mismatch warning.
+8. Simulate missing, non-finite, and out-of-range probability metadata; confirm
+   the mismatch warning is suppressed and the transcript remains editable.
 
-Expected: detected language is advisory metadata only. It must not silently change the selected lesson language or be treated as proof that the transcript is accurate. This scenario requires a real model and a controlled multilingual recording; mocked CI tests validate the API contract but not detection accuracy.
+Expected: detected language is advisory metadata only. A mismatch warning is shown
+only when the probability is a valid number from 0.60 to 1.00. Missing or invalid
+probability metadata suppresses that warning. This threshold is not a calibrated
+confidence guarantee. The detected language must not silently change the selected
+lesson language or be treated as proof that the transcript is accurate. This scenario requires a real model and a controlled multilingual recording; mocked CI tests validate the API contract but not detection accuracy.
