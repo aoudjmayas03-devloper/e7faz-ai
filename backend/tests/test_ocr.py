@@ -715,3 +715,21 @@ def test_extract_text_consumes_lazy_iterable_predictions_before_closing_image(mo
     assert state["iterated"] is True
     assert state["closed"] is True
 
+def test_ocr_endpoint_hides_raw_inference_exception(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    def fail_extraction(*_args):
+        raise RuntimeError("private OCR engine trace and local image path")
+
+    monkeypatch.setattr(ocr_api, "extract_text", fail_extraction)
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.png", _png_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Could not extract text from this image."
+    assert "private OCR engine trace" not in response.text
+    assert "local image path" not in response.text
+
