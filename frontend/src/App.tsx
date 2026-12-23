@@ -240,10 +240,9 @@ export default function App() {
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
           {evaluation && <div className="evaluation" aria-live="polite">
-            <label className="transcript-label">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}
-              <textarea className="transcript-box" disabled={busy} value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
-              <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
-            </label>
+            <label className="transcript-label" htmlFor="recognized-transcript">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}</label>
+            <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
+            <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
             <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
             <p className="score-note">{t.scoreNote}</p>
             <div className="result-grid">
