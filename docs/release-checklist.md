@@ -53,7 +53,8 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Extract text after the OCR engine has been installed; correct OCR mistakes manually.
 - [ ] Confirm changing the selected image clears stale OCR, audio, and evaluation results.
 - [ ] Record a short test sentence after granting microphone permission.
-- [ ] Stop recording and confirm the browser releases the microphone.
+- [ ] Stop recording manually and confirm the browser releases the microphone.
+- [ ] Verify a recording stops automatically at two minutes, remains available for transcription, and shows a localized notice.
 - [ ] Discard an unsubmitted recording and confirm its audio/transcript state is cleared.
 - [ ] Confirm audio is cleared from page state after a successful literal evaluation.
 - [ ] Transcribe in each supported language after the speech engine is installed.
