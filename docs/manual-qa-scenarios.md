@@ -221,3 +221,14 @@ accuracy or model installation.
 
 Expected: empty recognition is treated as an unavailable transcript, not as a
 successful lesson evaluation. The learner can record again or correct the transcript.
+
+
+## Speech metadata validation
+
+- Confirm a normal model response reports a supported detected language and a
+  finite, non-negative duration.
+- Simulate missing, unsupported, or malformed detected-language metadata.
+- Simulate NaN, infinite, negative, missing, and non-numeric duration values.
+
+Expected: malformed metadata is returned as unavailable (null) without
+ discarding the recognized transcript or exposing invalid numeric values.
