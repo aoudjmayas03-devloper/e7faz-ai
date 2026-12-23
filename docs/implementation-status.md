@@ -22,7 +22,7 @@ This document separates repository implementation from work that still requires 
 - Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
 - Evaluation CLI rejects an empty CSV with a clear command-line error; tests cover empty-dataset rejection and task/language metric aggregation.
-- CI checks for backend tests and frontend production build; runs `51456701335` (application/test changes) and `51456721904` (documentation update) both completed successfully on `main`.
+- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297` (evaluation dataset tests and validation) and `51457569143` (latest smoke-test documentation correction) both completed successfully on `main`.
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
