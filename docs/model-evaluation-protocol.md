@@ -92,7 +92,7 @@ Allowed tasks: `printed_ocr` and `recitation_asr`. Allowed languages: `ar`, `fr`
 Run from the repository root:
 
 ```powershell
-python -m backend.scripts.evaluate_dataset .\\private-evaluation.csv --output .\\private-report.json
+python -m backend.scripts.evaluate_dataset .\private-evaluation.csv --output .\private-report.json
 ```
 
 The report is grouped separately by task and language. CER uses NFC Unicode text with collapsed whitespace while preserving case, punctuation, and diacritics; WER uses whitespace-separated words. Selected critical-marker mismatch counts are a review aid, not a complete factual verification system. Keep the CSV and report private; do not commit lesson text, transcripts, or recordings.
