@@ -237,3 +237,14 @@ def test_arabic_ma_negation_is_flagged_when_omitted():
         for item in result["error_categories"]
     )
 
+def test_french_non_negation_is_flagged_when_omitted():
+    result = compare_transcripts(
+        "Cette solution est non saturée",
+        "Cette solution est saturée",
+    )
+
+    assert "non" in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == "non"
+        for item in result["error_categories"]
+    )
