@@ -18,10 +18,10 @@ _NEGATIONS = {
     "en": {"no", "not", "never", "none", "without", "neither", "cannot"},
 }
 _CONTRACTION_NEGATIONS = {
-    "fr": re.compile(r"\\bn['’](?:est|sont|a|ont|avait|avaient|étais|était|étaient)\\b"),
+    "fr": re.compile(r"\bn['’](?:est|sont|a|ont|avait|avaient|étais|était|étaient)\b"),
     "en": re.compile(
-        r"\\b(?:can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|"
-        r"wouldn't|shouldn't|couldn't|mustn't|haven't|hasn't|hadn't)\\b"
+        r"\b(?:can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|"
+        r"wouldn't|shouldn't|couldn't|mustn't|haven't|hasn't|hadn't)\b"
     ),
 }
 # Numeric dates are kept as one marker so changing a day/month/year is visible.
