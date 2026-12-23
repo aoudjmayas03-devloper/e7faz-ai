@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
 type ErrorCategory = { type: string; severity: string; expected: string; spoken: string; explanation: string };
-type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; notice: string };
+type Evaluation = { score: number; score_type?: string; requires_manual_review?: boolean; score_explanation?: string; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; error_categories?: ErrorCategory[]; error_summary?: { critical: number; major: number; review: number; minor: number }; notice: string };
 type SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; review_recommendation: string; review_explanation: string; is_correct: null; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -17,7 +17,7 @@ const copy = {
     ready: "اختر صفحة مطبوعة واضحة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
     start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
     practice: "3. التسميع", transcribe: "تحويل التسجيل إلى نص وتقييمه", processing: "جارٍ تحليل التسجيل...",
-    score: "نتيجة المقارنة الأولية", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
+    score: "نسبة تطابق الكلمات حرفياً", scoreNote: "هذه النسبة تقيس تطابق الكلمات فقط، ولا تثبت فهم الدرس أو صحة المعنى. راجع الاختلافات والمصطلحات العلمية.", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
     noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
     extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.",
@@ -34,7 +34,7 @@ const copy = {
     ready: "Page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
     start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
     practice: "3. Récitation", transcribe: "Transcrire et évaluer", processing: "Analyse audio...",
-    score: "Score de comparaison préliminaire", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
+    score: "Taux de correspondance littérale", scoreNote: "Ce taux mesure uniquement les mots identiques. Il ne prouve ni la compréhension ni l’exactitude du sens. Vérifiez les différences et les termes scientifiques.", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
     noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur.",
     extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.",
@@ -51,7 +51,7 @@ const copy = {
     ready: "Choose a clear printed page (JPEG, PNG, or WEBP, up to 5 MB).",
     start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
     practice: "3. Recitation", transcribe: "Transcribe and evaluate", processing: "Analysing audio...",
-    score: "Preliminary comparison score", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
+    score: "Literal word match rate", scoreNote: "This rate measures exact word matches only. It does not prove understanding or factual correctness. Review differences and scientific terms.", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
     noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission.",
     extractError: "Text extraction failed. Check the API server and OCR engine.",
     speechError: "Transcription failed. Check speech engine installation.",
@@ -226,7 +226,7 @@ export default function App() {
               <textarea className="transcript-box" value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
               <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
             </label>
-            <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
+            <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>\n            <p className="score-note">{t.scoreNote}</p>
             <div className="result-grid">
               <div><strong>{evaluation.matched.length}</strong><span>{t.matched}</span></div>
               <div><strong>{evaluation.missing.length}</strong><span>{t.missing}</span></div>
