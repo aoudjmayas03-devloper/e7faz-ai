@@ -67,7 +67,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.file.is_file():
-        parser.error(f"Input file does not exist: {args.file}")
+        parser.error("Input file does not exist.")
     if args.file.stat().st_size == 0:
         parser.error("Input file is empty.")
 
@@ -84,7 +84,11 @@ def main() -> int:
             "status": "dependency_missing" if missing else "failed",
             "engine": args.engine,
             "error_type": type(exc).__name__,
-            "message": message,
+            "message": (
+                "Install the optional engine dependencies and verify the compatible runtime."
+                if missing
+                else "Engine initialization failed; verify dependencies and model availability."
+            ),
         }, ensure_ascii=False, indent=2))
         return 2 if missing else 1
     except Exception as exc:
@@ -93,7 +97,7 @@ def main() -> int:
             "status": "failed",
             "engine": args.engine,
             "error_type": type(exc).__name__,
-            "message": str(exc),
+            "message": "Inference failed; verify the sample format and local model setup.",
         }, ensure_ascii=False, indent=2))
         return 1
 
