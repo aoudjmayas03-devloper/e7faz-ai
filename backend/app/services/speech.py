@@ -7,8 +7,8 @@ from functools import lru_cache
 from pathlib import Path
 
 
-@lru_cache(maxsize=3)
-def _load_model(language: str):
+@lru_cache(maxsize=1)
+def _load_model():
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -31,7 +31,7 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
         with tempfile.NamedTemporaryFile(suffix=safe_suffix, delete=False) as temp:
             temp.write(audio)
             temp_path = temp.name
-        model = _load_model(language)
+        model = _load_model()
         segments, info = model.transcribe(
             temp_path,
             language=language,
