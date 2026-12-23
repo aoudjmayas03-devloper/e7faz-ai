@@ -56,7 +56,7 @@ The evaluator must continue to follow these rules:
 
 1. Literal match rate is a word-alignment measure, not a grade or proof of understanding.
 2. A possible paraphrase is a candidate for human review, never an automatic pass.
-3. A changed negation, number, date, unit, or recognized scientific term must be highlighted for review.
+3. A changed negation, number, date, unit, or recognized scientific term must be highlighted for review. Numeric values joined to supported units (for example, `20 °C` / `20°C` or `12 km/h` / `12km/h`) should remain one comparison token; optional spacing alone should not create a mismatch, while a changed value or unit must remain visible.
 4. A likely spelling slip may be labelled for review, but must not be auto-corrected or silently increase the score.
 5. An empty transcript must not receive a numeric score.
 6. Keep the reference text editable so the learner can correct OCR errors before practice.
