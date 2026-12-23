@@ -110,7 +110,7 @@ def test_transcribe_audio_ignores_whitespace_only_segments(monkeypatch):
         def transcribe(self, path, **kwargs):
             segments = [
                 SimpleNamespace(text="   "),
-                SimpleNamespace(text="\\n\\t"),
+                SimpleNamespace(text="\n\t"),
                 SimpleNamespace(text=" كلمة "),
             ]
             return iter(segments), SimpleNamespace(language="ar", duration=3.0)
