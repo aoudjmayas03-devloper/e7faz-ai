@@ -9,7 +9,14 @@ Automated checks are run by GitHub Actions on pushes and pull requests to `main`
 - OCR response parsing, image validation, pixel/size limits, and API behavior using mocked OCR output.
 - Speech upload format, language, size limits, mocked transcription, and temporary-file cleanup after success or failure.
 - API health, practice endpoint validation, and allowed/rejected CORS origins.
+- End-to-end API integration: mocked OCR upload → mocked speech transcription → real literal evaluation, including critical negation preservation in Arabic, French, and English.
+- Semantic API advisory contract and clear 503 behavior when the optional model is unavailable.
+- API no-store/security response headers across the integrated practice flow.
 - Frontend TypeScript checks and production build.
+
+## Manual end-to-end checks
+
+Follow [the multilingual manual QA scenarios](../docs/manual-qa-scenarios.md) and [the release checklist](../docs/release-checklist.md) for real browser, microphone, optional-model, privacy, and deployment checks. Automated integration tests mock OCR and speech engines by design.
 
 ## Important limits
 
