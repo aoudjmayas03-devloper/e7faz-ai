@@ -73,7 +73,7 @@ def assess_semantic_similarity(
         normalize_embeddings=True,
         convert_to_numpy=True,
     )
-    similarity = float((embeddings[0] * embeddings[1]).sum())
+    similarity = float(sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1])))
 
     return {
         "similarity": round(max(0.0, min(1.0, similarity)), 4),
