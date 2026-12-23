@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,6 +30,27 @@ def resolve_cors_origins(configured: str | None) -> list[str]:
         )
     if not origins:
         raise ValueError("At least one exact CORS origin must be configured.")
+
+    for origin in origins:
+        parsed = urlsplit(origin)
+        try:
+            valid_port = parsed.port is None or 1 <= parsed.port <= 65535
+        except ValueError:
+            valid_port = False
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+            or not valid_port
+        ):
+            raise ValueError(
+                "Each CORS entry must be an exact http(s) origin "
+                "without credentials, path, query, or fragment."
+            )
     return origins
 
 
