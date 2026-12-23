@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from backend.app.main import app
-from backend.app.services.ocr import _extract_text
+from backend.app.services.ocr import _extract_text, clean_recognized_lines
 
 
 def _png_bytes() -> bytes:
@@ -140,3 +140,14 @@ def test_ocr_endpoint_reports_missing_optional_engine(monkeypatch):
 
     assert response.status_code == 503
     assert "not installed" in response.json()["detail"]
+
+
+
+def test_clean_recognized_lines_normalizes_spacing_and_unicode_only():
+    lines = ["  Hello   world  ", "", "النَّبات   يحتاج  ٣٠٪ ماء", "La température est 20 °C."]
+
+    assert clean_recognized_lines(lines) == [
+        "Hello world",
+        "النَّبات يحتاج ٣٠٪ ماء",
+        "La température est 20 °C.",
+    ]
