@@ -1,6 +1,9 @@
-# Project documentation
+# E7FAZ project documentation
 
-- Product requirements: [../PRD.md](../PRD.md)
-- Technical architecture: [../ARCHITECTURE.md](../ARCHITECTURE.md)
+- [Product requirements (PRD)](../PRD.md)
+- [Technical architecture and current implementation](../ARCHITECTURE.md)
+- [Deployment guide](deployment.md)
+- [Model evaluation protocol](model-evaluation-protocol.md)
+- [Manual QA and release checklist](release-checklist.md)
 
-Additional API, privacy, and AI evaluation design documents will be added as implementation progresses.
+The architecture and release documents distinguish implemented functionality from optional engines, unverified model quality, and work that remains before public launch.
