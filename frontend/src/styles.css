@@ -79,3 +79,13 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 
 
 .score-note { margin: -8px 0 16px; color: #68766d; font-size: .9rem; line-height: 1.7; }
+
+
+.review-dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+.review-dimension { min-width: 0; padding: 12px; border: 1px solid #e1e9e2; border-radius: 10px; background: #f8fbf8; }
+.review-dimension > strong, .review-dimension > span { display: block; }
+.review-dimension > strong { color: #234b30; margin-bottom: 6px; }
+.review-dimension > span { font-size: .82rem; font-weight: 700; }
+.dimension-match { color: #287344; }
+.dimension-mismatch { color: #a83232; }
+.review-dimension p { margin: 8px 0 0; font-size: .86rem; }
