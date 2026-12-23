@@ -58,6 +58,9 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Discard an unsubmitted recording and confirm its audio/transcript state is cleared.
 - [ ] Confirm audio is cleared from page state after a successful literal evaluation.
 - [ ] Transcribe in each supported language after the speech engine is installed.
+- [ ] Verify Whisper language mismatch warnings only appear when valid detected-language probability is at least 0.60.
+- [ ] Verify missing, invalid, or below-threshold probability metadata does not show a mismatch warning.
+- [ ] Confirm the warning does not change the learner's selected lesson language.
 - [ ] Edit the recognized transcript and re-evaluate it.
 - [ ] Confirm changed negations, numbers, units, dates, and recognized science terms are highlighted for review.
 - [ ] Confirm the UI never labels semantic similarity as a correctness decision.
