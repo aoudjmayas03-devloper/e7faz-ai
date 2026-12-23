@@ -33,7 +33,8 @@ def get_capabilities() -> dict:
             "runtime_tested": False,
         },
         "speech": {
-            "dependencies_detected": whisper and which("ffmpeg") is not None,
+            # faster-whisper uses PyAV, which bundles the FFmpeg libraries.
+            "dependencies_detected": whisper,
             "runtime_tested": False,
         },
         "semantic_review": {
