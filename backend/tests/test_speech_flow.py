@@ -107,7 +107,7 @@ def test_transcription_temporary_file_is_removed_after_success(monkeypatch):
         def transcribe(self, path, **kwargs):
             created_paths.append(Path(path))
             assert created_paths[-1].exists()
-            assert kwargs["language"] == "en"
+            assert kwargs["language"] is None  # Whisper auto-detects the spoken language.
             return [Segment()], Info()
 
     monkeypatch.setattr(speech, "_load_model", lambda: FakeModel())
