@@ -123,3 +123,18 @@ Expected: unsupported/insecure contexts and denied permissions produce distinct,
 localized guidance in Arabic, French, and English. No microphone stream is retained
 after a failed start or completed recording. Do not record other people.
 
+
+
+## Scenario 10 — Audio format compatibility
+
+The API accepts WebM, OGG, WAV, MP3, and M4A uploads. Browser-generated
+container MIME values may include codec parameters (for example,
+`audio/webm;codecs=opus`); the API normalizes the media type before validation.
+
+Automated regression tests cover the supported aliases, codec-parameter values,
+and rejection of unsupported types with HTTP 415. If testing a real browser,
+inspect the recorded Blob MIME type and confirm it maps to an accepted API type.
+
+Expected: supported MIME aliases reach the transcription adapter with the
+correct temporary-file suffix; unsupported MIME types are rejected before
+model inference.
