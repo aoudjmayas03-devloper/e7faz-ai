@@ -153,7 +153,6 @@ def test_capabilities_endpoint_reports_dependencies_without_claiming_runtime_rea
     monkeypatch.setattr(status, "_package_present", lambda name: name in {
         "paddle", "paddleocr", "faster_whisper", "sentence_transformers"
     })
-    monkeypatch.setattr(status, "which", lambda name: "/usr/bin/ffmpeg")
 
     response = client.get("/api/v1/status/capabilities")
 
