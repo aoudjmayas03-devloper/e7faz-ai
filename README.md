@@ -161,4 +161,4 @@ See [docs/deployment.md](docs/deployment.md) for the baseline frontend/API deplo
 
 ## Model evaluation
 
-The OCR and speech engines have not yet been benchmarked on a verified real-world dataset. Follow the [model evaluation protocol](docs/model-evaluation-protocol.md) before making accuracy or production-readiness claims. Unit tests validate software contracts; they do not measure real OCR/ASR quality.
+The OCR and speech engines have not yet been benchmarked on a verified real-world dataset. Follow the [model evaluation protocol](docs/model-evaluation-protocol.md) and run `python -m backend.scripts.evaluate_dataset` on an anonymous, human-verified CSV before making accuracy or production-readiness claims. Unit tests validate software contracts; they do not measure real OCR/ASR quality.
