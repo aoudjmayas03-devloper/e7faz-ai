@@ -13,6 +13,8 @@ E7FAZ helps students practise recalling lessons. A student uploads images of pri
 - Optional PaddleOCR 3.x adapter (install separately; model/runtime setup is platform-dependent).
 - Editable OCR result text area.
 - Editable speech transcript with a re-evaluation action, so learners can correct recognition mistakes without recording again.
+- Explainable semantic review recommendations: critical-fact review, possible paraphrase, wording review, or low similarity.
+- Semantic safeguards compare selected negation, number, and unit markers; every semantic result remains advisory and requires human review.
 - Basic health endpoint at `/health`.
 
 OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are installed and tested in the target environment.
@@ -94,10 +96,9 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 1. Improve OCR language/model configuration and test corpus.
 2. Browser recording and speech-to-text.
-3. Literal comparison plus optional multilingual semantic similarity (advisory only).
-4. Show explainable error categories (critical facts, omissions, terminology changes, and extra words) in the results UI.
-5. Expand multilingual tests and review OCR/speech model accuracy before deployment.
-5. Privacy review and deployment.
+3. Run the OCR and speech models against real Arabic, French, and English lesson samples.
+4. Validate semantic review recommendations with a curated multilingual test set, including paraphrases and critical fact changes.
+5. Complete privacy/security review, accessibility checks, and deployment preparation.
 
 ## Current MVP endpoints
 
@@ -108,7 +109,7 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 ### Practice evaluation baseline
 
-The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, inserted words, and a preliminary severity breakdown (critical facts, omissions, terminology changes, and extra words). Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity and flags selected numeric/unit/negation changes, but never decides correctness.
+The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, inserted words, and a preliminary severity breakdown (critical facts, omissions, terminology changes, and extra words). Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity, identifies selected numeric/unit/negation differences, and returns an explainable review recommendation (possible paraphrase, wording review, low similarity, or critical-fact review). It never decides correctness, and all results require human review.
 
 ### Run backend tests
 
