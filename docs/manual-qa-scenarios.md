@@ -39,7 +39,17 @@ OCR confidence is a signal for review, not a guarantee of correctness.
 Expected: the displayed percentage is explicitly a literal token-match rate, not
 a score of understanding or factual correctness.
 
-## Scenario 3 — Critical negation changes
+## Scenario 3 — Recording duration and cleanup
+
+1. Start a recording and stop it manually before the limit; confirm the recording is retained for transcription.
+2. In a controlled QA session, allow a recording to reach the two-minute limit.
+3. Confirm recording stops automatically, the stream is released, and the recording can still be submitted.
+4. Discard a recording and confirm it is no longer available for submission.
+
+Expected: browser recordings are capped at two minutes; the UI explains the automatic stop.
+The limit reduces accidental long recordings but does not replace server-side upload limits.
+
+## Scenario 4 — Critical negation changes
 
 Run one case per language:
 
@@ -50,7 +60,7 @@ Run one case per language:
 Expected: the omitted negative marker is reported as a critical fact mismatch,
 not as a spelling suggestion. A human must verify the intended meaning.
 
-## Scenario 4 — Critical values and scientific terms
+## Scenario 5 — Critical values and scientific terms
 
 1. Compare a reference containing a date, number, or unit with a transcript where that value changes.
 2. Compare a reference containing a scientific term with a different scientific term in the transcript.
@@ -59,7 +69,7 @@ not as a spelling suggestion. A human must verify the intended meaning.
 Expected: changed values and units are treated as critical mismatches. Different
 scientific terms are flagged for review and are not silently accepted as synonyms.
 
-## Scenario 5 — Semantic advisory
+## Scenario 6 — Semantic advisory
 
 1. Submit a reference and a paraphrased transcript to the semantic-check endpoint.
 2. Inspect the advisory and critical-marker results.
@@ -68,7 +78,7 @@ scientific terms are flagged for review and are not silently accepted as synonym
 Expected: semantic similarity remains advisory and `is_correct` remains
 undetermined; manual review is required.
 
-## Scenario 6 — Unavailable optional engines
+## Scenario 7 — Unavailable optional engines
 
 1. In a controlled test environment, make the OCR engine unavailable and submit an image.
 2. Repeat for speech transcription with the speech engine unavailable.
@@ -76,7 +86,7 @@ undetermined; manual review is required.
 Expected: the API returns a clear service-unavailable response (503); the frontend
 shows a localized explanation instead of silently presenting a successful result.
 
-## Scenario 7 — Privacy and cleanup
+## Scenario 8 — Privacy and cleanup
 
 1. Record a short test recitation and discard it before transcription.
 2. Inspect the browser network panel and backend logs; ensure lesson text and audio
