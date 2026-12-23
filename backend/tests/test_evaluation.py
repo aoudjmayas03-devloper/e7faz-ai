@@ -66,3 +66,32 @@ def test_exact_match_does_not_require_terminology_review():
 
     assert result["score"] == 100.0
     assert result["requires_manual_review"] is False
+
+
+def test_close_word_change_is_flagged_as_spelling_review_not_auto_corrected():
+    result = compare_transcripts(
+        "Photosynthesis produces glucose",
+        "Photosyntesis produces glucose",
+    )
+
+    assert {"expected": "photosynthesis", "spoken": "photosyntesis"} in result["different"]
+    assert any(item["type"] == "spelling_review" for item in result["error_categories"])
+    assert result["spelling_review_count"] == 1
+    assert result["score"] < 100.0
+
+
+def test_different_scientific_term_is_not_misclassified_as_typo():
+    result = compare_transcripts(
+        "La cellule contient un noyau",
+        "La cellule contient un cytoplasme",
+    )
+
+    assert any(item["type"] == "terminology_change" for item in result["error_categories"])
+    assert result["spelling_review_count"] == 0
+
+
+def test_numeric_or_negation_change_is_never_a_spelling_review():
+    result = compare_transcripts("Plants do not need water", "Plants need water")
+
+    assert any(item["type"] == "critical_fact_mismatch" for item in result["error_categories"])
+    assert result["spelling_review_count"] == 0
