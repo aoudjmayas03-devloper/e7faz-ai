@@ -2,6 +2,9 @@
 
 This guide deploys the web interface and API separately. It does **not** claim that the optional OCR, speech, or semantic models are installed or production-ready.
 
+A starter [Render Blueprint](../render.yaml) is included. You can create both services from the repository's Blueprint flow, or follow the manual steps below. The Blueprint asks you to supply `E7FAZ_CORS_ORIGINS` and `VITE_API_URL`; after Render assigns the actual service URLs, enter the exact final URLs and redeploy the affected service(s).
+
+
 ## 1. Deploy the API
 
 Create a Python web service from the repository.
