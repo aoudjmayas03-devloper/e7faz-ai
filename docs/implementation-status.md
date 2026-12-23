@@ -1,6 +1,6 @@
 # E7FAZ implementation status
 
-Last reviewed: 2026-12-23 (after evaluation-dataset validation and CI verification)
+Last reviewed: 2026-12-23 (after Arabic negation safeguard and CI verification)
 Branch: `main`
 
 This document separates repository implementation from work that still requires a real environment, model weights, human-reviewed data, or owner action. A green CI run does not mean the application is deployed or that optional AI models have been validated.
@@ -22,7 +22,7 @@ This document separates repository implementation from work that still requires 
 - Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
 - Evaluation CLI rejects an empty CSV with a clear command-line error; tests cover empty-dataset rejection and task/language metric aggregation.
-- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297` (evaluation dataset tests), `51457569143` (smoke-test documentation), `51457784367` (latest pre-fix `main` commit), and `51458193270` (French elided-negation regression; backend and frontend) completed successfully.
+- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297` (evaluation dataset tests), `51457569143` (smoke-test documentation), `51457784367` (latest pre-fix `main` commit), and `51458193270` (French elided-negation regression), `51458851921` (Arabic `ما` safeguard), and `51458857867` (Arabic `ما` regression test; backend and frontend) completed successfully.
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
