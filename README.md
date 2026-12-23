@@ -96,3 +96,24 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 3. Literal and semantic comparison.
 4. Scoring, feedback, and automated tests.
 5. Privacy review and deployment.
+
+## Current MVP endpoints
+
+- `GET /health` — API health check.
+- `POST /api/v1/ocr/extract` — extracts printed lesson text from a JPEG, PNG, or WEBP image.
+- `POST /api/v1/practice/evaluate` — compares a reviewed reference text with a supplied transcript.
+
+### Practice evaluation baseline
+
+The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, and inserted words. Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Semantic evaluation and speech transcription are not implemented yet.
+
+### Run backend tests
+
+From the repository root:
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+python -m pytest -q backend/tests
+```
+
+The OCR engine remains optional. Follow the official PaddlePaddle installation matrix before installing the OCR extras for your operating system and Python version.
