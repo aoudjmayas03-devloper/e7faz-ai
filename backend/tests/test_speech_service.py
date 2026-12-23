@@ -30,7 +30,7 @@ def test_transcribe_audio_deletes_temporary_file_after_success(monkeypatch):
     result = speech.transcribe_audio(b"test audio bytes", "fr", ".webm")
 
     assert observed["exists_during_inference"] is True
-    assert observed["kwargs"]["language"] == "fr"
+    assert observed["kwargs"]["language"] is None  # Whisper auto-detects the spoken language.
     assert observed["kwargs"]["vad_filter"] is True
     assert result == {
         "text": "Bonjour le monde",
