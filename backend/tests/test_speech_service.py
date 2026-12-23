@@ -120,3 +120,20 @@ def test_transcribe_audio_ignores_whitespace_only_segments(monkeypatch):
     result = speech.transcribe_audio(b"audio with one word", "ar", ".ogg")
 
     assert result["text"] == "كلمة"
+
+
+@pytest.mark.parametrize("duration", [float("nan"), float("inf"), -1, None, "invalid"])
+def test_transcribe_audio_sanitizes_invalid_duration_metadata(monkeypatch, duration):
+    class MetadataModel:
+        def transcribe(self, path, **kwargs):
+            return iter([SimpleNamespace(text="Recognized")]), SimpleNamespace(
+                language="xx", duration=duration
+            )
+
+    monkeypatch.setattr(speech, "_load_model", lambda: MetadataModel())
+
+    result = speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    assert result["text"] == "Recognized"
+    assert result["detected_language"] is None
+    assert result["duration_seconds"] is None
