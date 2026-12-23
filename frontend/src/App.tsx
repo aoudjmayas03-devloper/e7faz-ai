@@ -105,9 +105,11 @@ export default function App() {
   }
 
   async function startRecording() {
+    let activeStream: MediaStream | null = null;
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("unsupported");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = activeStream;
       const preferred = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
       chunksRef.current = [];
@@ -120,9 +122,17 @@ export default function App() {
         if (blob.size > 20 * 1024 * 1024) { setAudioBlob(null); setStatus(t.audioTooLarge); return; }
         setAudioBlob(blob);
       };
-      recorder.onerror = () => { stream.getTracks().forEach(track => track.stop()); setRecording(false); setStatus(t.micError); };
+      recorder.onerror = () => {
+        chunksRef.current = [];
+        stream.getTracks().forEach(track => track.stop());
+        setAudioBlob(null); setRecording(false); setStatus(t.micError);
+      };
       recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
-    } catch { setStatus(t.micError); }
+    } catch {
+      activeStream?.getTracks().forEach(track => track.stop());
+      chunksRef.current = [];
+      setRecording(false); setStatus(t.micError);
+    }
   }
 
   function stopRecording() {
