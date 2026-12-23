@@ -231,3 +231,36 @@ def test_equivalent_arabic_and_western_digit_dates_match():
     arabic = semantic.extract_critical_marker_counts("التاريخ ٢٣/١٢/٢٠٢٦", "ar")
     western = semantic.extract_critical_marker_counts("التاريخ 23/12/2026", "ar")
     assert arabic == western
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "language", "expected_term", "unexpected_term"),
+    [
+        ("La photosynthèse produit du glucose.", "La fermentation produit du glucose.", "fr", "term:photosynthesis", "term:fermentation"),
+        ("The nucleus is inside the cell.", "The cytoplasm is inside the cell.", "en", "term:nucleus", "term:cytoplasm"),
+        ("التركيب الضوئي يحتاج إلى الضوء", "التخمر يحتاج إلى الضوء", "ar", "term:photosynthesis", "term:fermentation"),
+    ],
+)
+def test_scientific_term_substitution_requires_critical_review(
+    monkeypatch, reference, transcript, language, expected_term, unexpected_term
+):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(reference, transcript, language)
+
+    assert result["critical_markers_match"] is False
+    assert expected_term in result["missing_critical_markers"]
+    assert unexpected_term in result["unexpected_critical_markers"]
+    assert result["review_recommendation"] == "critical_fact_review"
+    assert result["is_correct"] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "expected"),
+    [
+        ("التركيب الضوئي والتنفس الخلوي", "ar", {"term:photosynthesis", "term:cellular_respiration"}),
+        ("La cellule contient un noyau.", "fr", {"term:cell", "term:nucleus"}),
+        ("Chlorophyll helps photosynthesis.", "en", {"term:chlorophyll", "term:photosynthesis"}),
+    ],
+)
+def test_scientific_term_lexicon_detects_known_school_terms(text, language, expected):
+    assert expected.issubset(extract_critical_markers(text, language))
