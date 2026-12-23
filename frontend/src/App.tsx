@@ -14,18 +14,27 @@ async function fetchWithTimeout(
   init: RequestInit = {},
   timeoutMs = 120_000,
 ): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    // AbortSignal.timeout remains active while the response body is consumed,
+    // not only until fetch receives the response headers.
+    return await fetch(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new Error("request-timeout");
+    }
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("request-timeout");
     }
     throw error;
-  } finally {
-    window.clearTimeout(timeout);
   }
+}
+
+function isRequestTimeout(error: unknown): boolean {
+  return error instanceof Error && (
+    error.message === "request-timeout" ||
+    (error instanceof DOMException &&
+      (error.name === "AbortError" || error.name === "TimeoutError"))
+  );
 }
 
 const copy = {
@@ -139,7 +148,7 @@ export default function App() {
       const ocrResult = payload.result as OCRResult;
       if (!ocrResult.text?.trim()) throw new Error(t.noTextDetected);
       setText(ocrResult.text); setOcrConfidence(ocrResult.confidence); setStatus(t.success);
-    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.extractError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : isRequestTimeout(error) ? t.requestTimeout : error instanceof Error ? error.message : t.extractError); }
     finally { setBusy(false); }
   }
 
@@ -233,7 +242,7 @@ export default function App() {
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
       } catch { setSemanticUnavailable(true); }
-    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.speechError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : isRequestTimeout(error) ? t.requestTimeout : error instanceof Error ? error.message : t.speechError); }
     finally { setBusy(false); }
   }
 
