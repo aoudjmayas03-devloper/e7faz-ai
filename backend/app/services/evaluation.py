@@ -22,7 +22,7 @@ _TOKEN_PATTERN = re.compile(
 )
 _NEGATION_MARKERS = {
     "لا", "ما", "لم", "لن", "ليس", "ليست", "ليستا", "ليسوا", "لست", "لسنا", "لستم", "لستن", "غير", "بدون",
-    "ne", "pas", "jamais", "aucun", "aucune", "sans",
+    "ne", "pas", "jamais", "aucun", "aucune", "sans", "non",
     "no", "not", "never", "none", "without", "neither",
 }
 _UNIT_MARKERS = {
