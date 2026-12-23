@@ -151,6 +151,10 @@ The displayed score remains lexical and preliminary. The optional semantic endpo
 **Spelling review:** The literal evaluator now flags close, non-critical word substitutions as possible spelling/transcription slips separately from broader terminology changes. This is a conservative heuristic for human review; it never silently corrects a word or increases the literal match score.
 
 
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md) for the baseline frontend/API deployment procedure, required environment variables, verification steps, and optional-model limitations. Deployment is not complete until the actual hosted URLs and model checks have been verified.
+
 ## Model evaluation
 
 The OCR and speech engines have not yet been benchmarked on a verified real-world dataset. Follow the [model evaluation protocol](docs/model-evaluation-protocol.md) before making accuracy or production-readiness claims. Unit tests validate software contracts; they do not measure real OCR/ASR quality.
