@@ -133,9 +133,24 @@ def extract_scientific_term_counts(value: str, language: str) -> Counter[str]:
     normalized = normalize_text(value)
     markers: Counter[str] = Counter()
     for concept, aliases in _SCIENCE_TERMS[language].items():
+        # Prefer the longest matching alias when aliases for the same concept
+        # overlap (for example, "membrane" inside "plasma membrane").
+        spans: list[tuple[int, int]] = []
         for alias in aliases:
-            pattern = re.compile(r"(?<!\w)" + re.escape(normalize_text(alias)) + r"(?!\w)")
-            markers[f"term:{concept}"] += len(pattern.findall(normalized))
+            pattern = re.compile(
+                r"(?<!\\w)" + re.escape(normalize_text(alias)) + r"(?!\\w)"
+            )
+            spans.extend(match.span() for match in pattern.finditer(normalized))
+
+        accepted: list[tuple[int, int]] = []
+        for start, end in sorted(spans, key=lambda span: (span[0], -(span[1] - span[0]))):
+            if any(
+                start < accepted_end and end > accepted_start
+                for accepted_start, accepted_end in accepted
+            ):
+                continue
+            accepted.append((start, end))
+        markers[f"term:{concept}"] += len(accepted)
     return markers
 
 
