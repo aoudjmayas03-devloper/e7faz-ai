@@ -82,6 +82,8 @@ Set these values in your hosting provider before deploying:
 
 The backend keeps localhost origins as its default for development. Production deployments should set `E7FAZ_CORS_ORIGINS` explicitly or browser requests from the deployed frontend will be blocked by the browser's CORS policy.
 
+**Public API warning:** CORS is not authentication. Before making OCR or speech endpoints publicly accessible, configure provider-level rate limits, request/concurrency limits, and usage alerts. See [deployment abuse protection](docs/deployment.md#5-public-api-abuse-protection).
+
 ## OCR API
 
 `POST /api/v1/ocr/extract` as multipart form data:
