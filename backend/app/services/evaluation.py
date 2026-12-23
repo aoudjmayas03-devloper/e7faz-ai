@@ -16,7 +16,7 @@ _TOKEN_PATTERN = re.compile(
     r"(?<!\w)(?:\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?"
     r"|[-+]?\d+(?:[.,]\d+)?\s?(?:km/h|m/s|cm2|m2|mm2|°\s?[cf]|"
     r"kpa|mpa|pa|kg|mg|cm|mm|km|ml|mol|hz|khz|mhz|ghz|kj|mj|"
-    r"kw|mw|kv|mv|ma|μm|µm|nm|%|٪|°))(?=$|[^\\w])"
+    r"kw|mw|kv|mv|ma|μm|µm|nm|%|٪|°))(?=$|[^\w])"
     r"|[\w]+",
     flags=re.UNICODE | re.IGNORECASE,
 )
