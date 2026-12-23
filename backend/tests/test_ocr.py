@@ -379,3 +379,21 @@ def test_ocr_endpoint_rejects_mime_that_does_not_match_image_bytes():
 
     assert response.status_code == 415
     assert "does not match" in response.json()["detail"]
+
+
+def test_ocr_rejects_pillow_decompression_bomb(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    from backend.app.api.ocr import _validate_image
+
+    def raise_decompression_bomb(_file):
+        raise Image.DecompressionBombError("image exceeds Pillow safety limit")
+
+    monkeypatch.setattr(Image, "open", raise_decompression_bomb)
+
+    with pytest.raises(HTTPException) as error:
+        _validate_image(b"image-bytes", "PNG")
+
+    assert error.value.status_code == 413
+    assert "dimensions" in error.value.detail
