@@ -67,6 +67,7 @@ export default function App() {
   const [recording, setRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [transcript, setTranscript] = useState("");
   const [semantic, setSemantic] = useState<SemanticResult | null>(null);
   const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -76,7 +77,7 @@ export default function App() {
 
   async function extractText() {
     if (!file) return;
-    setBusy(true); setStatus(""); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false);
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
@@ -100,7 +101,7 @@ export default function App() {
         setAudioBlob(blob); stream.getTracks().forEach(track => track.stop()); setRecording(false);
       };
       recorder.onerror = () => { stream.getTracks().forEach(track => track.stop()); setRecording(false); setStatus(t.micError); };
-      recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setRecording(true); setStatus("");
+      recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
     } catch { setStatus(t.micError); }
   }
 
@@ -119,10 +120,11 @@ export default function App() {
       const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
-      const transcript = String(payload.result?.text ?? "");
+      const recognizedText = String(payload.result?.text ?? "");
+      setTranscript(recognizedText);
       const resultResponse = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference_text: text, transcript }),
+        body: JSON.stringify({ reference_text: text, transcript: recognizedText }),
       });
       const resultPayload = await resultResponse.json();
       if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
@@ -130,7 +132,7 @@ export default function App() {
       try {
         const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reference_text: text, transcript, language }),
+          body: JSON.stringify({ reference_text: text, transcript: recognizedText, language }),
         });
         const semanticPayload = await semanticResponse.json();
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
@@ -176,6 +178,9 @@ export default function App() {
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
           {evaluation && <div className="evaluation" aria-live="polite">
+            <label className="transcript-label">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}
+              <textarea className="transcript-box" value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
+            </label>
             <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
             <div className="result-grid">
               <div><strong>{evaluation.matched.length}</strong><span>{t.matched}</span></div>
