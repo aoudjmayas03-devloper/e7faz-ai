@@ -614,3 +614,52 @@ def test_extract_text_closes_converted_rgb_image_after_prediction(monkeypatch):
 def test_extract_text_ignores_malformed_text_and_score_collections():
     assert _extract_text([{"res": {"rec_texts": "not-a-list", "rec_scores": [0.9]}}]) == ([], [])
     assert _extract_text([{"res": {"rec_texts": ["Bonjour"], "rec_scores": "not-a-list"}}]) == (["Bonjour"], [])
+
+def test_extract_text_consumes_lazy_predictions_before_closing_image(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    state = {"closed": False, "yielded": False}
+
+    class ConvertedImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            state["closed"] = True
+            return False
+
+    class SourceImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def convert(self, mode):
+            assert mode == "RGB"
+            return ConvertedImage()
+
+    class LazyEngine:
+        def predict(self, *, input):
+            def results():
+                assert state["closed"] is False
+                state["yielded"] = True
+                yield {"res": {"rec_texts": ["Image-backed OCR"], "rec_scores": [0.95]}}
+            return results()
+
+    monkeypatch.setattr(ocr.Image, "open", lambda *_args, **_kwargs: SourceImage())
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: LazyEngine())
+
+    result = ocr.extract_text(b"synthetic-image-bytes", "en")
+
+    assert result["text"] == "Image-backed OCR"
+    assert state["yielded"] is True
+    assert state["closed"] is True
