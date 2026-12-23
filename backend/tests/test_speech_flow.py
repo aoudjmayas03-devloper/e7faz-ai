@@ -105,6 +105,7 @@ def test_transcription_temporary_file_is_removed_after_success(monkeypatch):
 
     class Info:
         language = "en"
+        language_probability = 0.91
         duration = 1.25
 
     class FakeModel:
