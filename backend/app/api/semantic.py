@@ -27,7 +27,12 @@ async def check_semantics(payload: SemanticRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        message = str(exc)
+        if "not installed" in message.lower() or "install backend/requirements-semantic.txt" in message.lower():
+            detail = message
+        else:
+            detail = "Semantic model is unavailable or failed during inference."
+        raise HTTPException(status_code=503, detail=detail) from exc
     except OSError as exc:
         raise HTTPException(status_code=503, detail="Semantic model could not be loaded.") from exc
     return {"ok": True, "result": result}
