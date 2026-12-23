@@ -457,3 +457,37 @@ def test_ocr_rejects_pillow_decompression_warning_as_error(monkeypatch):
 
     assert error.value.status_code == 413
     assert "dimensions" in error.value.detail
+
+
+def test_extract_text_passes_rgb_array_to_paddle_engine(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    calls = {}
+
+    class FakeEngine:
+        def predict(self, *, input):
+            calls["input"] = input
+            return [{
+                "res": {
+                    "rec_texts": ["  La cellule  ", "contient un noyau."],
+                    "rec_scores": [0.9, 0.8],
+                }
+            }]
+
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: FakeEngine())
+
+    result = ocr.extract_text(_png_bytes(), "fr")
+
+    assert calls["input"] == "rgb-array"
+    assert result["text"] == "La cellule\ncontient un noyau."
+    assert result["lines"] == ["La cellule", "contient un noyau."]
+    assert result["confidence"] == 0.85
+    assert result["language"] == "fr"
