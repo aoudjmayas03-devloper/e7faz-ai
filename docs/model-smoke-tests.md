@@ -1,19 +1,21 @@
 # Local model smoke tests
 
-The optional OCR and speech adapters can be checked on a trusted local machine
-before configuring a hosted deployment. These commands perform real inference
-when the corresponding packages, runtime dependencies, and model weights are
-available.
+The optional OCR, speech, and semantic adapters can be checked on a trusted
+local machine before configuring a hosted deployment. These commands perform
+real inference when the corresponding packages, runtime dependencies, and
+model weights are available.
 
 ## Before testing
 
-- Use a non-sensitive sample image or recording that you have permission to use.
+- Use non-sensitive sample material that you have permission to use.
 - Do not use another student's personal lesson, name, voice, or identifying details.
 - The first run may download model weights and require significant disk space,
   memory, CPU time, and internet access.
 - OCR requires a compatible PaddlePaddle installation as described in
   [PaddlePaddle's official installation guide](https://www.paddlepaddle.org.cn/en/install/quick).
 - Speech requires the optional faster-whisper package and FFmpeg.
+- Semantic review requires Sentence Transformers; its first run downloads the
+  multilingual embedding model configured by E7FAZ.
 
 Install the relevant optional dependencies from the repository root:
 
@@ -28,6 +30,12 @@ version, and CPU/GPU using the official installation guide. For speech:
 pip install -r backend/requirements-speech.txt
 ```
 
+For semantic review:
+
+```bash
+pip install -r backend/requirements-semantic.txt
+```
+
 ## Run one test
 
 From the repository root:
@@ -35,18 +43,24 @@ From the repository root:
 ```bash
 python -m backend.scripts.smoke_test_models ocr --language ar --file ./sample.png
 python -m backend.scripts.smoke_test_models speech --language fr --file ./sample.wav
+python -m backend.scripts.smoke_test_models semantic --language en
 ```
 
-Supported language codes are `ar`, `fr`, and `en`. Run each language with
-a separate representative sample. OCR accepts PNG, JPEG, WebP, BMP, and TIFF
-files up to 5 MB. Speech accepts WAV, MP3, M4A, OGG, WebM, and MP4 files up
-to 20 MB. The local smoke-test CLI enforces these same file-size limits and
+Supported language codes are `ar`, `fr`, and `en`. Run OCR and speech
+with a separate representative sample for each language. OCR accepts PNG,
+JPEG, WebP, BMP, and TIFF files up to 5 MB. Speech accepts WAV, MP3, M4A, OGG,
+WebM, and MP4 files up to 20 MB. The CLI enforces these file-size limits and
 rejects unsupported extensions before loading a model.
 
-The command prints status, timing, OCR line count/confidence or detected speech
-language, and model metadata. Its output uses a strict field allowlist and it
-intentionally omits recognized lesson text, transcripts, raw model exceptions,
-and local file paths.
+The semantic smoke test uses a short built-in sentence pair in the selected
+language; it does not require a file and does not print either sentence. It
+checks that the configured embedding model can load and produce an advisory
+similarity result.
+
+The command prints status, timing, OCR line count/confidence, detected speech
+language, or semantic similarity and review flags. Its output uses a strict
+field allowlist and intentionally omits recognized lesson text, transcripts,
+semantic test sentences, raw model exceptions, and local file paths.
 
 ## Interpret the result
 
@@ -58,8 +72,12 @@ and local file paths.
 - `failed`: inspect the error type/message and verify model downloads and
   system dependencies.
 
+The semantic similarity value is advisory only. The smoke test must continue to
+report `requires_manual_review: true` and `is_correct: null`; it does not
+establish that a paraphrase is factually correct.
+
 A smoke test is only an operational check. For accuracy, create a separate
 consented, anonymized, human-verified evaluation set and follow
 [model-evaluation-protocol.md](model-evaluation-protocol.md). Do not use a
-smoke-test result as evidence that the model is accurate for all Arabic,
-French, or English student materials.
+smoke-test result as evidence that a model is accurate for all Arabic, French,
+or English student materials.
