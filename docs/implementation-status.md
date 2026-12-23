@@ -11,7 +11,7 @@ This document separates repository implementation from work that still requires 
 - FastAPI backend with versioned OCR, speech, literal-practice, semantic-review, and capability-status endpoints.
 - Printed-image OCR adapter using optional PaddleOCR, with upload validation and safe unavailable responses.
 - Speech adapter using optional faster-whisper, automatic spoken-language detection, bounded metadata, and temporary-file cleanup.
-- Literal token-alignment evaluator with review markers for negations, numbers, dates, units, and science vocabulary; French elided negation is preserved across verb forms without misclassifying `n'importe`, and omission of the context-dependent Arabic marker `ما` French negating `non`, and the French/English correlative markers `ni` and `nor` are flagged for manual review.
+- Literal token-alignment evaluator with review markers for negations, numbers, dates, units, and science vocabulary; French elided negation is preserved across verb forms without misclassifying `n'importe`, and omission of the context-dependent Arabic marker `ما` French negating `non`, and the French/English correlative markers `ni` and `nor`, plus semantic-review safeguards for French `non` and Arabic `ما`, are flagged for manual review.
 - Optional semantic similarity adapter whose result remains advisory; it never declares the learner's answer correct.
 - Frontend flow for image selection, OCR text correction, microphone recording, transcript correction, and comparison.
 - OCR prediction iterables are fully consumed before releasing the converted image buffer, including lazy iterator implementations.
