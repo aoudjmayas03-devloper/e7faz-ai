@@ -11,11 +11,10 @@ services:
       - key: E7FAZ_CORS_ORIGINS
         sync: false
 
-  - type: web
-    name: e7faz-frontend
-    runtime: static
+static_sites:
+  - name: e7faz-frontend
     buildCommand: cd frontend && npm install && npm run build
-    staticPublishPath: frontend/dist
+    publishPath: frontend/dist
     envVars:
       - key: VITE_API_URL
         sync: false
