@@ -65,7 +65,6 @@ def inspect_environment() -> dict:
             },
         },
         "packages": packages,
-        "ffmpeg_available": which("ffmpeg") is not None,
         "model_weights_checked": False,
         "model_initialization_tested": False,
         "inference_tested": False,
