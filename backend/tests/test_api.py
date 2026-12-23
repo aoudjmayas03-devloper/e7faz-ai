@@ -12,6 +12,15 @@ def test_health_endpoint_returns_ok():
     assert response.json()["status"] == "ok"
 
 
+def test_api_responses_disable_caching_and_set_security_headers():
+    response = client.get("/health")
+
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["pragma"] == "no-cache"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["referrer-policy"] == "no-referrer"
+
+
 def test_practice_endpoint_returns_explainable_exact_match():
     response = client.post(
         "/api/v1/practice/evaluate",
