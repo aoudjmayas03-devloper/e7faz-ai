@@ -88,3 +88,35 @@ def test_transcribe_audio_rejects_unsupported_language_before_creating_file(monk
 
     with pytest.raises(ValueError, match="Unsupported language"):
         speech.transcribe_audio(b"test audio bytes", "es", ".webm")
+
+
+def test_transcribe_audio_returns_empty_text_when_no_speech_is_detected(monkeypatch):
+    class SilentModel:
+        def transcribe(self, path, **kwargs):
+            return iter([]), SimpleNamespace(language="ar", duration=1.25)
+
+    monkeypatch.setattr(speech, "_load_model", lambda: SilentModel())
+
+    result = speech.transcribe_audio(b"silent audio", "ar", ".webm")
+
+    assert result["text"] == ""
+    assert result["language"] == "ar"
+    assert result["detected_language"] == "ar"
+    assert result["duration_seconds"] == 1.25
+
+
+def test_transcribe_audio_ignores_whitespace_only_segments(monkeypatch):
+    class WhitespaceModel:
+        def transcribe(self, path, **kwargs):
+            segments = [
+                SimpleNamespace(text="   "),
+                SimpleNamespace(text="\\n\\t"),
+                SimpleNamespace(text=" كلمة "),
+            ]
+            return iter(segments), SimpleNamespace(language="ar", duration=3.0)
+
+    monkeypatch.setattr(speech, "_load_model", lambda: WhitespaceModel())
+
+    result = speech.transcribe_audio(b"audio with one word", "ar", ".ogg")
+
+    assert result["text"] == "كلمة"
