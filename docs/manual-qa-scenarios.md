@@ -299,3 +299,14 @@ This does not provide complete French negation or semantic analysis.
 
 Expected: omission of these explicit correlative-negation markers is treated as
 potentially critical. Context and intended meaning still require human review.
+
+## Semantic review: multilingual critical markers
+
+- Use a French reference containing `non` or `ni`, and a transcript omitting that marker.
+- Use an English reference containing `neither ... nor`, and a transcript omitting `nor`.
+- Use an Arabic reference containing `ما`, and a transcript omitting it.
+- Confirm each difference appears in the semantic review's missing critical markers and the appropriate review dimension.
+- Confirm every result keeps `is_correct` unset and `requires_manual_review` enabled.
+- For Arabic, also test a sentence where `ما` is not a negation and confirm the application does not claim to resolve its grammatical role.
+
+Expected: these markers are conservative review signals. Similarity must never override a critical-marker mismatch or be presented as proof of correctness. Arabic `ما` requires context-sensitive human interpretation.
