@@ -122,3 +122,31 @@ def test_smoke_cli_rejects_empty_file(monkeypatch, tmp_path):
         assert exc.code == 2
     else:
         raise AssertionError("Expected argparse to reject an empty file")
+
+
+def test_smoke_cli_does_not_print_raw_model_exception(monkeypatch, tmp_path, capsys):
+    sample = tmp_path / "sample.wav"
+    sample.write_bytes(b"sample audio bytes")
+    private_detail = "PRIVATE TRANSCRIPT DATA"
+
+    def failed_engine(path, language):
+        raise ValueError(private_detail)
+
+    monkeypatch.setattr(smoke_test_models, "run_speech", failed_engine)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "smoke_test_models",
+            "speech",
+            "--language",
+            "en",
+            "--file",
+            str(sample),
+        ],
+    )
+
+    assert smoke_test_models.main() == 1
+    output = capsys.readouterr().out
+    payload = json.loads(output)
+    assert payload["status"] == "failed"
+    assert private_detail not in output
