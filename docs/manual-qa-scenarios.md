@@ -106,3 +106,20 @@ Do not record student names, lesson content, recordings, or other personal data.
 
 A passing CI suite validates code-level tests and builds only. It does not replace
 these real-model, real-browser, accessibility, privacy, or deployment checks.
+
+
+## Scenario 9 — Browser microphone compatibility
+
+1. Open the app over HTTPS in a current desktop browser and grant microphone permission.
+2. Repeat after explicitly denying microphone permission; verify the UI gives a
+   permission-specific message and offers no misleading success state.
+3. Test with the site opened over plain HTTP on a non-localhost host; verify the UI
+   explains that a secure context is required.
+4. Test a browser without MediaRecorder or getUserMedia support, where available.
+5. Confirm microphone tracks stop after manual stop, automatic two-minute stop,
+   recorder error, and component unmount.
+
+Expected: unsupported/insecure contexts and denied permissions produce distinct,
+localized guidance in Arabic, French, and English. No microphone stream is retained
+after a failed start or completed recording. Do not record other people.
+
