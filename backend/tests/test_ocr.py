@@ -610,3 +610,7 @@ def test_extract_text_closes_converted_rgb_image_after_prediction(monkeypatch):
     assert result["text"] == "OCR"
     assert state["predicted"] is True
     assert state["closed"] is True
+
+def test_extract_text_ignores_malformed_text_and_score_collections():
+    assert _extract_text([{"res": {"rec_texts": "not-a-list", "rec_scores": [0.9]}}]) == ([], [])
+    assert _extract_text([{"res": {"rec_texts": ["Bonjour"], "rec_scores": "not-a-list"}}]) == (["Bonjour"], [])
