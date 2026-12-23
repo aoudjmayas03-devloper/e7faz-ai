@@ -137,7 +137,44 @@ def test_transcribe_audio_sanitizes_invalid_duration_metadata(monkeypatch, durat
 
     assert result["text"] == "Recognized"
     assert result["detected_language"] is None
+    assert result["detected_language_probability"] is None
     assert result["duration_seconds"] is None
+
+
+@pytest.mark.parametrize(
+    "probability",
+    [float("nan"), float("inf"), -0.01, 1.01, None, "invalid", True],
+)
+def test_transcribe_audio_sanitizes_invalid_language_probability(monkeypatch, probability):
+    class ProbabilityModel:
+        def transcribe(self, path, **kwargs):
+            return iter([SimpleNamespace(text="Recognized")]), SimpleNamespace(
+                language="en", language_probability=probability, duration=1.0
+            )
+
+    monkeypatch.setattr(speech, "_load_model", lambda: ProbabilityModel())
+
+    result = speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    assert result["text"] == "Recognized"
+    assert result["detected_language"] == "en"
+    assert result["detected_language_probability"] is None
+
+
+def test_transcribe_audio_omits_probability_when_detected_language_is_unsupported(monkeypatch):
+    class UnsupportedLanguageModel:
+        def transcribe(self, path, **kwargs):
+            return iter([SimpleNamespace(text="Recognized")]), SimpleNamespace(
+                language="es", language_probability=0.99, duration=1.0
+            )
+
+    monkeypatch.setattr(speech, "_load_model", lambda: UnsupportedLanguageModel())
+
+    result = speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    assert result["detected_language"] is None
+    assert result["detected_language_probability"] is None
+
 
 def test_transcribe_audio_ignores_malformed_segment_text(monkeypatch):
     class MalformedSegmentsModel:
