@@ -171,7 +171,6 @@ def test_capabilities_endpoint_marks_optional_engines_missing(monkeypatch):
     from backend.app.api import status
 
     monkeypatch.setattr(status, "_package_present", lambda name: False)
-    monkeypatch.setattr(status, "which", lambda name: None)
 
     response = client.get("/api/v1/status/capabilities")
 
