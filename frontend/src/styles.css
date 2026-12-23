@@ -72,3 +72,7 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 .error-list .severity-major { border-inline-start: 4px solid #b7791f; }
 .error-list .severity-review { border-inline-start: 4px solid #287344; }
 .error-list .severity-minor { border-inline-start: 4px solid #8a968d; }
+
+.ocr-confidence { margin: 10px 0; color: #315c3c; font-size: .9rem; line-height: 1.7; }
+.ocr-confidence strong { font-size: 1.05rem; }
+.ocr-confidence span { color: #718076; }
