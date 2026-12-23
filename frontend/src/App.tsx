@@ -219,7 +219,7 @@ export default function App() {
       const resultResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript: recognizedText }),
-      });
+      }, 45_000);
       const resultPayload = await resultResponse.json().catch(() => ({}));
       if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
       setEvaluation(resultPayload.result as Evaluation);
@@ -228,7 +228,7 @@ export default function App() {
         const semanticResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/semantic-check`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript: recognizedText, language }),
-        });
+        }, 45_000);
         const semanticPayload = await semanticResponse.json().catch(() => ({}));
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
@@ -250,7 +250,7 @@ export default function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript }),
-      });
+      }, 45_000);
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
       setEvaluation(payload.result as Evaluation);
@@ -259,7 +259,7 @@ export default function App() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript, language }),
-        });
+        }, 45_000);
         const semanticPayload = await semanticResponse.json().catch(() => ({}));
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
