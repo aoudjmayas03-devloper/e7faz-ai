@@ -20,7 +20,7 @@ class FakeModel:
     [
         ("Plants do not need 5 kg of salt.", "en", {"not", "5kg"}),
         ("Les plantes ne sont pas à 20 °C.", "fr", {"ne", "pas", "20°c"}),
-        ("لا تحتاج النباتات إلى ٣٠٪ من الماء", "ar", {"لا", "٣٠٪"}),
+        ("لا تحتاج النباتات إلى ٣٠٪ من الماء", "ar", {"لا", "30%"}),
     ],
 )
 def test_extracts_negation_and_numeric_markers(text, language, expected):
