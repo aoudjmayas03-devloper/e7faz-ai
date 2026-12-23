@@ -1,0 +1,7 @@
+# Optional OCR extras. Install only after checking the official PaddlePaddle
+# installation matrix for your operating system, Python version, and CPU/GPU.
+-r requirements.txt
+numpy>=1.26,<3.0
+paddleocr>=3.0,<4.0
+# Install a compatible paddlepaddle CPU/GPU wheel separately:
+# https://www.paddlepaddle.org.cn/en/install/quick
