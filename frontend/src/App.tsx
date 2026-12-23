@@ -96,7 +96,7 @@ export default function App() {
       requireApiUrl();
       const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.extractError);
+      if (!response.ok) throw new Error(response.status === 503 ? t.extractError : typeof payload.detail === "string" ? payload.detail : t.extractError);
       const ocrResult = payload.result as OCRResult;
       if (!ocrResult.text?.trim()) throw new Error(t.noTextDetected);
       setText(ocrResult.text); setOcrConfidence(ocrResult.confidence); setStatus(t.success);
@@ -150,7 +150,7 @@ export default function App() {
       const form = new FormData(); form.append("file", audioFile); form.append("language", language);
       const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
+      if (!response.ok) throw new Error(response.status === 503 ? t.speechError : typeof payload.detail === "string" ? payload.detail : t.speechError);
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
       setTranscript(recognizedText);
