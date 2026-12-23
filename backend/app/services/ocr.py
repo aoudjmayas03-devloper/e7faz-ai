@@ -110,8 +110,15 @@ def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
                 prediction = engine.predict(input=image_array)
                 # PaddleOCR versions may return a lazy iterator. Consume it
                 # before closing the PIL image that owns the pixel buffer.
-                if hasattr(prediction, "__next__"):
-                    prediction = list(prediction)
+                if prediction is not None and not isinstance(
+                    prediction, (list, tuple, dict, str, bytes)
+                ):
+                    try:
+                        prediction = list(iter(prediction))
+                    except TypeError:
+                        # Some PaddleOCR wrappers return a single non-iterable
+                        # result object rather than a collection.
+                        pass
         lines, scores = _extract_text(prediction)
         lines = clean_recognized_lines(lines)
     except OCRUnavailableError:
