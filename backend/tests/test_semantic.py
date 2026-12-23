@@ -481,3 +481,38 @@ def test_semantic_api_returns_503_for_model_runtime_failure(monkeypatch):
     )
     assert response.status_code == 503
     assert "could not be initialized" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "embeddings",
+    [
+        [[1.0, 0.0]],
+        [[1.0, 0.0], [0.5]],
+        [[], []],
+        [[float("nan"), 0.0], [1.0, 0.0]],
+        [[float("inf"), 0.0], [1.0, 0.0]],
+        [[1.0, 0.0], [float("nan"), 0.0]],
+    ],
+)
+def test_invalid_semantic_embeddings_fail_safely(monkeypatch, embeddings):
+    class InvalidEmbeddingModel:
+        def encode(self, *args, **kwargs):
+            return embeddings
+
+    monkeypatch.setattr(semantic, "_load_model", lambda: InvalidEmbeddingModel())
+    with pytest.raises(RuntimeError, match="Semantic model could not be initialized"):
+        assess_semantic_similarity(
+            "Plants absorb water.", "Plants take in water.", "en"
+        )
+
+
+def test_semantic_embedding_shape_is_not_silently_truncated(monkeypatch):
+    class UnequalEmbeddingModel:
+        def encode(self, *args, **kwargs):
+            return [[1.0, 0.0, 0.5], [1.0, 0.0]]
+
+    monkeypatch.setattr(semantic, "_load_model", lambda: UnequalEmbeddingModel())
+    with pytest.raises(RuntimeError, match="Semantic model could not be initialized"):
+        assess_semantic_similarity(
+            "Plants absorb water.", "Plants take in water.", "en"
+        )
