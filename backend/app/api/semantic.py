@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.app.services.semantic import semantic_check
+from backend.app.services.semantic import assess_semantic_similarity
 
 router = APIRouter(prefix="/api/v1/practice", tags=["Practice"])
 
@@ -10,18 +10,20 @@ router = APIRouter(prefix="/api/v1/practice", tags=["Practice"])
 class SemanticRequest(BaseModel):
     reference_text: str = Field(min_length=1, max_length=30_000)
     transcript: str = Field(min_length=1, max_length=30_000)
+    language: str = Field(default="en", pattern="^(ar|fr|en)$")
 
 
 @router.post("/semantic-check")
 async def check_semantics(payload: SemanticRequest) -> dict:
     """Return advisory multilingual similarity; never a final correctness grade."""
     try:
-        result = semantic_check(payload.reference_text, payload.transcript)
+        result = assess_semantic_similarity(
+            payload.reference_text, payload.transcript, payload.language
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except (ImportError, OSError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Optional semantic model unavailable. Install backend/requirements-semantic.txt.",
-        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail="Semantic model could not be loaded.") from exc
     return {"ok": True, "result": result}
