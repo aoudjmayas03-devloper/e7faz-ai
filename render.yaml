@@ -1,5 +1,5 @@
 # Render Blueprint for the E7FAZ API and static frontend.
-# The two URL values are intentionally entered by the deployer in the dashboard.
+# The URL values are supplied in the Render Dashboard during initial setup.
 services:
   - type: web
     name: e7faz-api
@@ -11,10 +11,15 @@ services:
       - key: E7FAZ_CORS_ORIGINS
         sync: false
 
-static_sites:
-  - name: e7faz-frontend
+  - type: web
+    name: e7faz-frontend
+    runtime: static
     buildCommand: cd frontend && npm install && npm run build
-    publishPath: frontend/dist
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     envVars:
       - key: VITE_API_URL
         sync: false
