@@ -39,10 +39,40 @@ def normalize_text(value: str) -> str:
 
 def tokenize(value: str) -> list[str]:
     normalized = normalize_text(value)
+    # Expand common English contractions so the negative marker remains explicit.
+    # This is lexical normalization only; it does not judge whether a paraphrase
+    # preserves the original meaning.
+    english_negative_contractions = {
+        "don't": "do not",
+        "doesn't": "does not",
+        "didn't": "did not",
+        "isn't": "is not",
+        "aren't": "are not",
+        "wasn't": "was not",
+        "weren't": "were not",
+        "haven't": "have not",
+        "hasn't": "has not",
+        "hadn't": "had not",
+        "won't": "will not",
+        "wouldn't": "would not",
+        "shouldn't": "should not",
+        "couldn't": "could not",
+        "mustn't": "must not",
+        "can't": "can not",
+        "cannot": "can not",
+    }
+    contraction_pattern = re.compile(
+        r"\b(?:" + "|".join(re.escape(item) for item in english_negative_contractions) + r")\b"
+    )
+    normalized = contraction_pattern.sub(
+        lambda match: english_negative_contractions[match.group(0)],
+        normalized,
+    )
+
     # Expand common French elided negation so the negative particle is not lost
     # when punctuation tokenization separates an apostrophe.
     normalized = re.sub(
-        r"\bn['’](?=(?:est|a|as|avons|avez|ont|avait|avaient|étais|était|étaient|étaient)\b)",
+        r"\bn['’](?=(?:est|a|as|avons|avez|ont|avait|avaient|étais|était|étaient)\b)",
         "ne ",
         normalized,
         flags=re.IGNORECASE,
