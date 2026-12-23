@@ -263,7 +263,7 @@ def test_transcribe_audio_preserves_inference_error_if_cleanup_also_fails(monkey
     with pytest.raises(ValueError, match="original inference failure") as error:
         speech.transcribe_audio(b"audio bytes", "en", ".webm")
 
-    assert any("could not remove a temporary audio file" in note for note in error.value.__notes__)
+    assert any("could not remove a temporary audio file" in note for note in getattr(error.value, "__notes__", []))
     monkeypatch.undo()
     original_unlink(observed["path"])
 
