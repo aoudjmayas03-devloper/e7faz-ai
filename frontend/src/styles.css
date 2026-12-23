@@ -33,3 +33,19 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
   .topbar { align-items: flex-start; flex-direction: column; }
   .hero { padding-top: 34px; }
 }
+
+.record-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+.secondary-button { background: #287344; }
+.stop-button { background: #a83232; }
+.recording-indicator { color: #a83232; font-weight: 700; font-size: .9rem; }
+.evaluation { margin-top: 20px; padding: 18px; border: 1px solid #dce8de; border-radius: 14px; background: #f8fbf8; }
+.score { display: flex; align-items: baseline; gap: 12px; color: #315c3c; margin-bottom: 18px; }
+.score strong { font-size: 2.2rem; }
+.score span, .result-grid span { color: #68766d; font-size: .88rem; }
+.result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.result-grid > div { display: flex; flex-direction: column; gap: 5px; padding: 12px; background: white; border-radius: 10px; min-width: 0; }
+.result-grid strong { font-size: 1.35rem; color: #234b30; }
+.evaluation p { line-height: 1.8; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
