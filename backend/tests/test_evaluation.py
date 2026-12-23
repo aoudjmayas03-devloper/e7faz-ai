@@ -141,3 +141,19 @@ def test_numeric_tokenizer_does_not_absorb_the_start_of_an_ordinary_word():
 def test_unit_spacing_is_normalized_without_changing_the_value():
     assert tokenize("The temperature is 20°C.") == tokenize("The temperature is 20 °C.")
     assert tokenize("The speed is 12km/h.") == tokenize("The speed is 12 km/h.")
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript"),
+    [
+        ("La cellule n'est pas active.", "La cellule est pas active."),
+        ("Les plantes n'ont pas besoin de lumière.", "Les plantes ont pas besoin de lumière."),
+    ],
+)
+def test_french_elided_negation_is_preserved_as_a_critical_marker(reference, transcript):
+    result = compare_transcripts(reference, transcript)
+    assert "ne" in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == "ne"
+        for item in result["error_categories"]
+    )
