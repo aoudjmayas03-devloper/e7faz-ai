@@ -138,7 +138,7 @@ def extract_scientific_term_counts(value: str, language: str) -> Counter[str]:
         spans: list[tuple[int, int]] = []
         for alias in aliases:
             pattern = re.compile(
-                r"(?<!\\w)" + re.escape(normalize_text(alias)) + r"(?!\\w)"
+                r"(?<!\w)" + re.escape(normalize_text(alias)) + r"(?!\w)"
             )
             spans.extend(match.span() for match in pattern.finditer(normalized))
 
