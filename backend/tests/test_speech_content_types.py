@@ -224,3 +224,24 @@ def test_speech_endpoint_returns_service_unavailable_for_missing_model(monkeypat
     assert response.status_code == 503
     assert response.json()["detail"] == "Speech recognition is not installed."
 
+def test_speech_endpoint_hides_unexpected_runtime_error_details(monkeypatch):
+    import backend.app.api.speech as speech_api
+
+    monkeypatch.setattr(
+        speech_api,
+        "transcribe_audio",
+        lambda *_args: (_ for _ in ()).throw(
+            RuntimeError("private ffmpeg trace with /tmp/student-audio.webm")
+        ),
+    )
+    response = TestClient(app).post(
+        "/api/v1/speech/transcribe",
+        data={"language": "en"},
+        files={"file": ("recording.webm", b"sample-audio", "audio/webm")},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Speech model is unavailable or failed during inference."
+    assert "private ffmpeg trace" not in response.text
+    assert "/tmp/student-audio.webm" not in response.text
+
