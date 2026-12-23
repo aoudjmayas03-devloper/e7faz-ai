@@ -17,7 +17,7 @@ _NEGATIONS = {
     "en": {"no", "not", "never", "none", "without", "neither"},
 }
 _NUMBER_WITH_UNIT = re.compile(
-    r"(?<!\\w)[+-]?\\d+(?:[.,]\\d+)?\\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
+    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
     flags=re.IGNORECASE,
 )
 _HIGH_SIMILARITY_THRESHOLD = 0.78
@@ -35,7 +35,7 @@ def extract_critical_markers(value: str, language: str) -> set[str]:
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
     markers.update(
-        re.sub(r"\\s+", "", match.group(0)).casefold()
+        re.sub(r"\s+", "", match.group(0)).casefold()
         for match in _NUMBER_WITH_UNIT.finditer(numeric_text)
     )
     return {marker for marker in markers if marker}
