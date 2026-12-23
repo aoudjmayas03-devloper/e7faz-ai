@@ -265,3 +265,16 @@ lesson language or be treated as proof that the transcript is accurate. This sce
 Expected: the evaluator preserves the explicit negative particle in French elided
 forms without treating the lexical expression `n'importe` as a negation. This is
 a conservative literal safeguard, not full French grammar or semantic analysis.
+
+## Arabic `ما` marker — context-sensitive manual review
+
+- Compare a reference containing `ما` with a transcript that omits it.
+- Confirm the token is flagged as a potentially critical mismatch.
+- Also inspect a sentence where `ما` has a non-negative grammatical function.
+- Confirm the application presents the marker as requiring human verification,
+  not as an automatic grammatical or semantic judgment.
+
+Expected: `ما` is conservatively flagged because omission can change meaning,
+but its grammatical role depends on context. The evaluator does not determine
+whether every occurrence is a negation; the learner must verify it against the
+lesson.
