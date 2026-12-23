@@ -11,6 +11,24 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 LANGUAGE_MAP = {"ar": "ar", "fr": "fr", "en": "en"}
 
 
+def _validate_image(content: bytes) -> None:
+    """Validate decoded image format and pixel count without blocking the event loop."""
+    from io import BytesIO
+
+    try:
+        with Image.open(BytesIO(content)) as image:
+            image_format = image.format
+            if image.width * image.height > 25_000_000:
+                raise HTTPException(status_code=413, detail="Image dimensions are too large.")
+            image.verify()
+        if image_format not in ALLOWED_FORMATS:
+            raise HTTPException(status_code=415, detail="Unsupported image format.")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(
+            status_code=400, detail="The uploaded file is not a valid image."
+        ) from exc
+
+
 @router.post("/extract")
 async def extract_image_text(
     language: str = Form(...),
@@ -37,18 +55,7 @@ async def extract_image_text(
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds the 5 MB limit.")
 
-    try:
-        from io import BytesIO
-
-        with Image.open(BytesIO(content)) as image:
-            image_format = image.format
-            if image.width * image.height > 25_000_000:
-                raise HTTPException(status_code=413, detail="Image dimensions are too large.")
-            image.verify()
-        if image_format not in ALLOWED_FORMATS:
-            raise HTTPException(status_code=415, detail="Unsupported image format.")
-    except (UnidentifiedImageError, OSError):
-        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.")
+    await run_in_threadpool(_validate_image, content)
 
     try:
         result = await run_in_threadpool(extract_text, content, LANGUAGE_MAP[language])
