@@ -114,6 +114,7 @@ export default function App() {
       recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        chunksRef.current = [];
         stream.getTracks().forEach(track => track.stop());
         setRecording(false);
         if (blob.size > 20 * 1024 * 1024) { setAudioBlob(null); setStatus(t.audioTooLarge); return; }
