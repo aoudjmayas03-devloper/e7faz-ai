@@ -209,3 +209,15 @@ misleading number, and filtering confidence values does not discard recognized t
 Expected: temporary audio files are removed after success and every failure path.
 The automated tests use a fake model and do not validate real speech recognition
 accuracy or model installation.
+
+
+## Empty speech-recognition result
+
+- Submit a valid short recording with no clearly recognizable speech.
+- Confirm the API can return an empty transcript without inventing words.
+- Confirm the frontend displays its localized "no clear speech recognized" message
+  and does not run literal or semantic evaluation on an empty transcript.
+- Repeat with a transcript containing only whitespace from a mocked recognizer.
+
+Expected: empty recognition is treated as an unavailable transcript, not as a
+successful lesson evaluation. The learner can record again or correct the transcript.
