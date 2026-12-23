@@ -516,3 +516,34 @@ def test_semantic_embedding_shape_is_not_silently_truncated(monkeypatch):
         assess_semantic_similarity(
             "Plants absorb water.", "Plants take in water.", "en"
         )
+
+
+def test_cosine_similarity_is_invariant_to_embedding_magnitude(monkeypatch):
+    class ScaledModel:
+        def encode(self, *args, **kwargs):
+            return [[10.0, 0.0], [3.0, 4.0]]
+
+    monkeypatch.setattr(semantic, "_load_model", lambda: ScaledModel())
+    result = assess_semantic_similarity(
+        "Plants absorb water.", "Plants take in water.", "en"
+    )
+    assert result["similarity"] == 0.6
+
+
+@pytest.mark.parametrize(
+    "embeddings",
+    [
+        [[0.0, 0.0], [1.0, 0.0]],
+        [[1.0, 0.0], [0.0, 0.0]],
+    ],
+)
+def test_zero_length_semantic_embeddings_fail_safely(monkeypatch, embeddings):
+    class ZeroVectorModel:
+        def encode(self, *args, **kwargs):
+            return embeddings
+
+    monkeypatch.setattr(semantic, "_load_model", lambda: ZeroVectorModel())
+    with pytest.raises(RuntimeError, match="Semantic model could not be initialized"):
+        assess_semantic_similarity(
+            "Plants absorb water.", "Plants take in water.", "en"
+        )
