@@ -215,7 +215,7 @@ def test_changed_numeric_dates_are_critical(monkeypatch, reference, transcript, 
     ("reference", "transcript", "language", "expected_missing"),
     [
         ("The speed is 10 km/h.", "The speed is 12 km/h.", "en", "10km/h"),
-        ("La surface est 5 cm².", "La surface est 6 cm².", "fr", "5cm²"),
+        ("La surface est 5 cm².", "La surface est 6 cm².", "fr", "5cm2"),
         ("الطاقة ٣٠ kJ", "الطاقة ٤٠ kJ", "ar", "30kj"),
     ],
 )
