@@ -110,7 +110,12 @@ def test_semantic_api_exposes_explainable_review_recommendation(monkeypatch):
         "assess_semantic_similarity",
         lambda reference, transcript, language: {
             "similarity": 0.82,
-            "critical_markers_match": True,
+            "review_dimensions": [
+                {"dimension": "negations", "matches": True, "missing": [], "unexpected": []},
+                {"dimension": "scientific_terms", "matches": True, "missing": [], "unexpected": []},
+                {"dimension": "numeric_facts", "matches": False, "missing": ["5kg"], "unexpected": ["6kg"]},
+            ],
+            "critical_markers_match": False,
             "missing_critical_markers": [],
             "unexpected_critical_markers": [],
             "requires_manual_review": True,
@@ -132,6 +137,9 @@ def test_semantic_api_exposes_explainable_review_recommendation(monkeypatch):
     assert response.status_code == 200
     result = response.json()["result"]
     assert result["review_recommendation"] == "possible_paraphrase_review"
+    dimensions = {item["dimension"]: item for item in result["review_dimensions"]}
+    assert dimensions["numeric_facts"]["missing"] == ["5kg"]
+    assert dimensions["numeric_facts"]["unexpected"] == ["6kg"]
     assert result["review_explanation"]
     assert result["is_correct"] is None
     assert result["requires_manual_review"] is True
