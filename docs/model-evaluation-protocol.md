@@ -27,6 +27,7 @@ Create a versioned manifest containing only anonymous sample IDs and non-identif
 For an initial pilot, aim for at least 30 samples per language and task. This is a smoke-test set, not enough to claim broad reliability. Expand it before making performance claims. Keep a separate holdout set that is not used to tune preprocessing or model settings.
 
 Arabic samples should cover both Arabic-Indic and Western digits, punctuation, diacritics where relevant, and common school-science vocabulary. French and English samples should include accents, punctuation, numbers, dates, and units.
+Negation cases should include common English contractions (for example, don't/isn't), French elided forms (for example, n'est), and inflected Arabic forms. Treat this as a testable starter list, not exhaustive grammatical coverage.
 
 ## 3. OCR measurements
 
