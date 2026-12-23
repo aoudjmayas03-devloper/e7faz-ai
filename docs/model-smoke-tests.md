@@ -47,10 +47,11 @@ python -m backend.scripts.smoke_test_models semantic --language en
 ```
 
 Supported language codes are `ar`, `fr`, and `en`. Run OCR and speech
-with a separate representative sample for each language. OCR accepts PNG,
-JPEG, WebP, BMP, and TIFF files up to 5 MB. Speech accepts WAV, MP3, M4A, OGG,
-WebM, and MP4 files up to 20 MB. The CLI enforces these file-size limits and
-rejects unsupported extensions before loading a model.
+with a separate representative sample for each language. The local OCR smoke-test
+CLI accepts PNG, JPEG, WebP, BMP, and TIFF files up to 5 MB; the web API is
+intentionally narrower and accepts only JPEG, PNG, and WebP. Speech smoke tests
+accept WAV, MP3, M4A, OGG, WebM, and MP4 files up to 20 MB. The CLI enforces
+these file-size limits and rejects unsupported extensions before loading a model.
 
 The semantic smoke test uses a short built-in sentence pair in the selected
 language; it does not require a file and does not print either sentence. It
