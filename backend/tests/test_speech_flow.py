@@ -63,6 +63,7 @@ def test_speech_endpoint_returns_transcription_when_engine_is_mocked(monkeypatch
             "text": "Bonjour le monde",
             "language": language,
             "detected_language": "en",
+            "detected_language_probability": 0.88,
             "duration_seconds": 1.0,
             "model": "test",
         }
@@ -80,6 +81,7 @@ def test_speech_endpoint_returns_transcription_when_engine_is_mocked(monkeypatch
     # The selected lesson language stays French even when speech is detected as English.
     assert result["language"] == "fr"
     assert result["detected_language"] == "en"
+    assert result["detected_language_probability"] == 0.88
 
 
 def test_speech_endpoint_reports_missing_optional_engine(monkeypatch):
