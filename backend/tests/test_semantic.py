@@ -418,3 +418,19 @@ def test_number_followed_by_ordinary_word_is_not_misread_as_a_unit(
 def test_overlapping_science_aliases_are_counted_once_per_mention(text, language, concept):
     markers = semantic.extract_scientific_term_counts(text, language)
     assert markers[concept] == 1
+
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "concept", "expected_count"),
+    [
+        ("The plasma membrane surrounds the cell; the membrane protects it.", "en", "term:membrane", 2),
+        ("La membrane plasmique et la membrane cellulaire.", "fr", "term:membrane", 2),
+        ("الغشاء البلازمي والغشاء الخلوي", "ar", "term:membrane", 2),
+    ],
+)
+def test_overlapping_alias_matcher_preserves_repeated_mentions(
+    text, language, concept, expected_count
+):
+    markers = semantic.extract_scientific_term_counts(text, language)
+    assert markers[concept] == expected_count
