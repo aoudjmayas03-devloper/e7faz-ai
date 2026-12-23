@@ -1,0 +1,68 @@
+# E7FAZ deployment guide (baseline)
+
+This guide deploys the web interface and API separately. It does **not** claim that the optional OCR, speech, or semantic models are installed or production-ready.
+
+## 1. Deploy the API
+
+Create a Python web service from the repository.
+
+- Repository: `aoudjmayas03-devloper/e7faz-ai`
+- Branch: `main`
+- Root directory: repository root (leave blank)
+- Build command: `pip install -r backend/requirements.txt`
+- Start command: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
+
+After deployment, open `https://YOUR-API-HOST/health`. It should return JSON with `"status": "ok"`.
+
+Add the environment variable:
+
+- `E7FAZ_CORS_ORIGINS` = the exact frontend origin, such as `https://your-site.example`. Use only scheme + hostname, with no path or trailing slash.
+
+Do not use a wildcard origin for a public deployment.
+
+## 2. Deploy the frontend
+
+Create a static site using the same repository.
+
+- Root directory: `frontend`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
+
+Add this build-time environment variable:
+
+- `VITE_API_URL` = the API base URL, such as `https://your-api.example`, with no trailing slash.
+
+After changing this variable, trigger a new frontend build. Vite embeds it into the generated static files.
+
+## 3. Connect and verify
+
+1. Copy the final public frontend origin into the API's `E7FAZ_CORS_ORIGINS` value.
+2. Redeploy the API after changing that value.
+3. Open the frontend over HTTPS.
+4. Check that the browser can reach `/health` on the API host.
+5. Test the practice evaluation endpoint with non-sensitive sample text.
+6. Only test image OCR and speech after installing and validating their optional engines.
+
+## 4. Important engine limitations
+
+The base backend requirements intentionally do not install large optional model runtimes:
+
+- OCR requires a compatible PaddlePaddle runtime and PaddleOCR. Follow the official PaddlePaddle installation matrix for the chosen host OS, Python version, and CPU/GPU, then install `backend/requirements-ocr.txt`.
+- Speech requires `backend/requirements-speech.txt`; faster-whisper also needs FFmpeg and downloads model weights at first use.
+- Semantic review requires `backend/requirements-semantic.txt`; its model weights must be downloaded and tested.
+
+A successful `/health` response means the API process is alive. It does not prove that any optional model is installed, loaded, accurate, or ready for student use. If an optional engine is missing, its endpoint returns an unavailable response.
+
+## 5. Privacy and release checklist
+
+- Use HTTPS for both services.
+- Keep CORS restricted to the exact frontend origin(s).
+- Never place private API keys in `VITE_*` frontend variables.
+- Do not upload identifiable student lessons or voice recordings for testing without appropriate permission.
+- Confirm temporary audio files are deleted after both successful and failed transcription.
+- Run the multilingual evaluation protocol in [model-evaluation-protocol.md](model-evaluation-protocol.md).
+- Publish known limitations; do not describe preliminary literal matching as a school grade or proof of comprehension.
+
+## 6. Current deployment status
+
+This document is a deployment procedure, not evidence that E7FAZ has already been deployed. Record the actual frontend URL, API URL, host configuration, model versions, and test results only after they have been verified.
