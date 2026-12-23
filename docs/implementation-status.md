@@ -14,6 +14,8 @@ This document separates repository implementation from work that still requires 
 - Literal token-alignment evaluator with review markers for selected negations, numbers, dates, units, and science vocabulary.
 - Optional semantic similarity adapter whose result remains advisory; it never declares the learner's answer correct.
 - Frontend flow for image selection, OCR text correction, microphone recording, transcript correction, and comparison.
+- OCR prediction iterables are fully consumed before releasing the converted image buffer, including lazy iterator implementations.
+- Speech temporary-file cleanup is tested for lazy segment iteration failures; speech API inference errors return bounded, non-sensitive messages.
 - API-level and service-level tests with mocked optional engines.
 - CI checks for backend tests and frontend production build (check the latest exact `main` run before release).
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
