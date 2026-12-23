@@ -17,7 +17,7 @@ Create a Python web service from the repository.
 
 After deployment, open `https://YOUR-API-HOST/health`. It should return JSON with `"status": "ok"`.
 
-Also open `https://YOUR-API-HOST/api/v1/status/capabilities` to see whether optional Python packages and FFmpeg are detected. This diagnostic does not load model weights or test inference; `runtime_tested` remains false for optional engines. Do not treat `dependencies_detected: true` as proof of model readiness or accuracy.
+Also open `https://YOUR-API-HOST/api/v1/status/capabilities` to see whether optional Python model packages are detected. This diagnostic does not load model weights or test inference; `runtime_tested` remains false for optional engines. Do not treat `dependencies_detected: true` as proof of model readiness or accuracy.
 
 Add the environment variable:
 
@@ -53,7 +53,7 @@ After changing this variable, trigger a new frontend build. Vite embeds it into 
 The base backend requirements intentionally do not install large optional model runtimes:
 
 - OCR requires a compatible PaddlePaddle runtime and PaddleOCR. Follow the official PaddlePaddle installation matrix for the chosen host OS, Python version, and CPU/GPU, then install `backend/requirements-ocr.txt`.
-- Speech requires `backend/requirements-speech.txt`; faster-whisper also needs FFmpeg and downloads model weights at first use.
+- Speech requires `backend/requirements-speech.txt`; faster-whisper uses PyAV for audio decoding (so a separate system FFmpeg executable is not required) and downloads model weights at first use.
 - Semantic review requires `backend/requirements-semantic.txt`; its model weights must be downloaded and tested.
 
 A successful `/health` response means the API process is alive. It does not prove that any optional model is installed, loaded, accurate, or ready for student use. If an optional engine is missing, its endpoint returns an unavailable response.
