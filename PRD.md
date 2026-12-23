@@ -1,9 +1,13 @@
 # Product Requirements Document — E7FAZ
 
 - Product: احفظ | E7FAZ
-- Status: Initial MVP specification
+- Status: MVP implementation in progress; optional model engines, model quality, and production deployment remain unverified
 - Platform: Responsive web application
 - Languages: Arabic, French, English
+
+## Current implementation note
+
+The current web interface processes **one printed lesson image per extraction request**. Multi-image lesson ingestion remains a product requirement to implement later. OCR, speech-to-text, and semantic models are optional dependencies; their real-world quality has not yet been benchmarked. The current comparison percentage is a literal token-match measure, not a school grade or proof of comprehension. See [ARCHITECTURE.md](ARCHITECTURE.md) for implemented routes and known gaps.
 
 ## 1. Problem
 
