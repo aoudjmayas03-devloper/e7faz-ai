@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+import math
 from functools import lru_cache
 from typing import Any
 
@@ -272,9 +273,23 @@ def assess_semantic_similarity(
             normalize_embeddings=True,
             convert_to_numpy=True,
         )
-        similarity = float(
-            sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1]))
+        if len(embeddings) != 2:
+            raise ValueError("The semantic model returned an unexpected number of embeddings.")
+        reference_vector = [float(value) for value in embeddings[0]]
+        transcript_vector = [float(value) for value in embeddings[1]]
+        if (
+            not reference_vector
+            or len(reference_vector) != len(transcript_vector)
+            or not all(math.isfinite(value) for value in reference_vector)
+            or not all(math.isfinite(value) for value in transcript_vector)
+        ):
+            raise ValueError("The semantic model returned invalid embedding values.")
+        similarity = sum(
+            left * right
+            for left, right in zip(reference_vector, transcript_vector)
         )
+        if not math.isfinite(similarity):
+            raise ValueError("The semantic model returned a non-finite similarity.")
     except RuntimeError as exc:
         if "install backend/requirements-semantic.txt" in str(exc):
             raise
