@@ -82,7 +82,7 @@ The percentage is an exact normalized-token match rate. It is not a grade, proof
 
 ### Semantic review
 
-The optional Sentence Transformers model is configured as `paraphrase-multilingual-MiniLM-L12-v2`. The adapter also checks a small vocabulary of school-science concepts and selected negation, number, date, and unit markers.
+The optional Sentence Transformers model is configured as `paraphrase-multilingual-MiniLM-L12-v2`. The adapter also checks selected negation, number, date, and unit markers, plus a deliberately limited multilingual school-science lexicon. Current examples include cell structures (membrane, cell wall, vacuole, ribosome, nucleus, cytoplasm), plant processes (photosynthesis, cellular respiration, fermentation), respiration/fermentation types, and selected related terms (chlorophyll, glucose, oxygen, carbon dioxide, diffusion, osmosis, bacteria, and yeast).
 
 Every semantic result has `is_correct: null` and requires manual review. The marker vocabulary is incomplete and cannot verify all names, facts, or context-dependent meanings. Install `backend/requirements-semantic.txt` separately.
 
