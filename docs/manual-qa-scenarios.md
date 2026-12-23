@@ -232,3 +232,14 @@ successful lesson evaluation. The learner can record again or correct the transc
 
 Expected: malformed metadata is returned as unavailable (null) without
  discarding the recognized transcript or exposing invalid numeric values.
+
+## Automatic speech-language detection and mismatch warning
+
+1. Select French as the lesson language and use a controlled test recording spoken in English.
+2. Confirm the transcription adapter requests automatic language detection rather than forcing French.
+3. Inspect the API response: `language` must remain `fr`, while `detected_language` should report `en` when the model identifies English.
+4. Confirm the frontend shows a localized mismatch warning and keeps the transcript editable.
+5. Repeat with matching lesson and spoken languages; no mismatch warning should appear.
+6. Repeat with a short or unclear recording and verify the learner-facing note explains that automatic detection can be wrong.
+
+Expected: detected language is advisory metadata only. It must not silently change the selected lesson language or be treated as proof that the transcript is accurate. This scenario requires a real model and a controlled multilingual recording; mocked CI tests validate the API contract but not detection accuracy.
