@@ -66,8 +66,12 @@ def _extract_text(result: Any) -> tuple[list[str], list[float]]:
             payload = payload["res"]
 
         if isinstance(payload, dict):
-            raw_texts = payload.get("rec_texts") or []
-            raw_scores = payload.get("rec_scores") or []
+            raw_texts = payload.get("rec_texts")
+            raw_scores = payload.get("rec_scores")
+            if not isinstance(raw_texts, (list, tuple)):
+                continue
+            if not isinstance(raw_scores, (list, tuple)):
+                raw_scores = []
             for index, text in enumerate(raw_texts):
                 if isinstance(text, str) and text.strip():
                     texts.append(text.strip())
