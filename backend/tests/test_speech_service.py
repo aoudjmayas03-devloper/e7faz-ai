@@ -1,0 +1,90 @@
+"""Unit tests for temporary audio transcription lifecycle."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from backend.app.services import speech
+
+
+def test_transcribe_audio_deletes_temporary_file_after_success(monkeypatch):
+    observed = {}
+
+    class FakeModel:
+        def transcribe(self, path, **kwargs):
+            observed["path"] = Path(path)
+            observed["exists_during_inference"] = Path(path).is_file()
+            observed["kwargs"] = kwargs
+            segments = [
+                SimpleNamespace(text="  Bonjour "),
+                SimpleNamespace(text=" le monde  "),
+                SimpleNamespace(text="   "),
+            ]
+            info = SimpleNamespace(language="fr", duration=2.345)
+            return iter(segments), info
+
+    monkeypatch.setattr(speech, "_load_model", lambda: FakeModel())
+    monkeypatch.setenv("E7FAZ_WHISPER_MODEL", "tiny")
+
+    result = speech.transcribe_audio(b"test audio bytes", "fr", ".webm")
+
+    assert observed["exists_during_inference"] is True
+    assert observed["kwargs"]["language"] == "fr"
+    assert observed["kwargs"]["vad_filter"] is True
+    assert result == {
+        "text": "Bonjour le monde",
+        "language": "fr",
+        "detected_language": "fr",
+        "duration_seconds": 2.35,
+        "model": "tiny",
+    }
+    assert not observed["path"].exists()
+
+
+def test_transcribe_audio_deletes_temporary_file_after_inference_failure(monkeypatch):
+    observed = {}
+
+    class FailingModel:
+        def transcribe(self, path, **kwargs):
+            observed["path"] = Path(path)
+            assert observed["path"].is_file()
+            raise ValueError("decoder details must not be exposed")
+
+    monkeypatch.setattr(speech, "_load_model", lambda: FailingModel())
+
+    with pytest.raises(ValueError, match="decoder details"):
+        speech.transcribe_audio(b"test audio bytes", "en", ".wav")
+
+    assert not observed["path"].exists()
+
+
+def test_transcribe_audio_deletes_temporary_file_when_model_loading_fails(monkeypatch):
+    observed = {}
+    original = speech.tempfile.NamedTemporaryFile
+
+    def tracked_tempfile(*args, **kwargs):
+        temp = original(*args, **kwargs)
+        observed["path"] = Path(temp.name)
+        return temp
+
+    def fail_loading():
+        raise RuntimeError("model unavailable")
+
+    monkeypatch.setattr(speech.tempfile, "NamedTemporaryFile", tracked_tempfile)
+    monkeypatch.setattr(speech, "_load_model", fail_loading)
+
+    with pytest.raises(RuntimeError, match="model unavailable"):
+        speech.transcribe_audio(b"test audio bytes", "ar", ".ogg")
+
+    assert observed["path"].exists() is False
+
+
+def test_transcribe_audio_rejects_unsupported_language_before_creating_file(monkeypatch):
+    def unexpected_tempfile(*args, **kwargs):
+        raise AssertionError("Temporary audio file must not be created")
+
+    monkeypatch.setattr(speech.tempfile, "NamedTemporaryFile", unexpected_tempfile)
+
+    with pytest.raises(ValueError, match="Unsupported language"):
+        speech.transcribe_audio(b"test audio bytes", "es", ".webm")
