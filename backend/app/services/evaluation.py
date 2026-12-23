@@ -21,7 +21,7 @@ _TOKEN_PATTERN = re.compile(
     flags=re.UNICODE | re.IGNORECASE,
 )
 _NEGATION_MARKERS = {
-    "لا", "لم", "لن", "ليس", "ليست", "ليستا", "ليسوا", "لست", "لسنا", "لستم", "لستن", "غير", "بدون",
+    "لا", "ما", "لم", "لن", "ليس", "ليست", "ليستا", "ليسوا", "لست", "لسنا", "لستم", "لستن", "غير", "بدون",
     "ne", "pas", "jamais", "aucun", "aucune", "sans",
     "no", "not", "never", "none", "without", "neither",
 }
