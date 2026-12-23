@@ -36,6 +36,7 @@ def test_transcribe_audio_deletes_temporary_file_after_success(monkeypatch):
         "text": "Bonjour le monde",
         "language": "fr",
         "detected_language": "fr",
+        "detected_language_probability": 0.93,
         "duration_seconds": 2.35,
         "model": "tiny",
     }
