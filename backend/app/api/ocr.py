@@ -23,7 +23,8 @@ async def extract_image_text(
             detail="Unsupported language. Choose ar, fr, or en.",
         )
 
-    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
         raise HTTPException(
             status_code=415,
             detail="Unsupported image type. Upload a JPEG, PNG, or WEBP image.",
