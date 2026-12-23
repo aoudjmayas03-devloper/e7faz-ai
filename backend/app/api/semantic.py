@@ -1,5 +1,6 @@
 """Optional semantic comparison endpoint."""
 from fastapi import APIRouter, HTTPException
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from backend.app.services.semantic import assess_semantic_similarity
@@ -17,8 +18,11 @@ class SemanticRequest(BaseModel):
 async def check_semantics(payload: SemanticRequest) -> dict:
     """Return advisory multilingual similarity; never a final correctness grade."""
     try:
-        result = assess_semantic_similarity(
-            payload.reference_text, payload.transcript, payload.language
+        result = await run_in_threadpool(
+            assess_semantic_similarity,
+            payload.reference_text,
+            payload.transcript,
+            payload.language,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
