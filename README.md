@@ -183,3 +183,5 @@ python -m backend.scripts.smoke_test_models speech --language fr --file ./sample
 ```
 
 The smoke-test command reports operational metadata without printing recognized lesson text or transcripts. It does not certify accuracy. See [the local model smoke-test guide](docs/model-smoke-tests.md) for setup, privacy precautions, and result interpretation.
+
+Before installing optional engines, inspect the local prerequisites with `python -m backend.scripts.check_model_environment` (add `--strict` for a non-zero exit when optional dependencies are missing). This check does not load models or verify inference; see [the environment-check guide](docs/model-environment-check.md).
