@@ -563,3 +563,50 @@ def test_extract_text_returns_no_confidence_when_all_scores_are_invalid(monkeypa
     assert result["lines"] == ["النبات يحتاج إلى الماء."]
     assert result["confidence"] is None
     assert result["line_count"] == 1
+
+def test_extract_text_closes_converted_rgb_image_after_prediction(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    state = {"closed": False, "predicted": False}
+
+    class ConvertedImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            state["closed"] = True
+            return False
+
+    class SourceImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def convert(self, mode):
+            assert mode == "RGB"
+            return ConvertedImage()
+
+    class FakeEngine:
+        def predict(self, *, input):
+            assert state["closed"] is False
+            state["predicted"] = True
+            return [{"res": {"rec_texts": ["OCR"], "rec_scores": [0.9]}}]
+
+    monkeypatch.setattr(ocr.Image, "open", lambda *_args, **_kwargs: SourceImage())
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: FakeEngine())
+
+    result = ocr.extract_text(b"synthetic-image-bytes", "en")
+
+    assert result["text"] == "OCR"
+    assert state["predicted"] is True
+    assert state["closed"] is True
