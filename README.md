@@ -22,6 +22,10 @@ E7FAZ helps students practise recalling lessons. A student uploads images of pri
 
 OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are installed and tested in the target environment.
 
+## How the AI works
+
+See [docs/ai-pipeline.md](docs/ai-pipeline.md) for the end-to-end AI workflow, the role of each model, what is implemented, and what still needs real-world validation. E7FAZ currently uses a hybrid approach; it is not a newly trained foundation model.
+
 ## MVP scope
 
 - Guest-first; no account required.
