@@ -9,6 +9,25 @@ type SemanticResult = { similarity: number; review_dimensions: ReviewDimension[]
 
 const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")).replace(/\/+$/, "");
 
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = 120_000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("request-timeout");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 const copy = {
   ar: {
     eyebrow: "مساعدك الذكي للمراجعة", title: "احفظ",
@@ -24,7 +43,7 @@ const copy = {
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت. يبقى في ذاكرة الصفحة حتى نجاح التقييم الحرفي، ولا يُحفظ في حساب أو سجل دائم.",
-    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", apiNotConfigured: "عنوان خادم E7FAZ غير مضبوط. أضف VITE_API_URL إلى إعدادات البناء.", connectionError: "تعذّر الاتصال بالخادم. تحقق من الإنترنت ومن تشغيل خادم E7FAZ.", noTextDetected: "لم يُعثر على نص واضح في الصورة. جرّب صورة أوضح ومضاءة جيداً.", audioTooLarge: "التسجيل يتجاوز 20 ميغابايت. أعد التسجيل لمدة أقصر.", discardAudio: "حذف التسجيل",
+    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", requestTimeout: "استغرق الطلب وقتاً أطول من اللازم. حاول مجدداً.", apiNotConfigured: "عنوان خادم E7FAZ غير مضبوط. أضف VITE_API_URL إلى إعدادات البناء.", connectionError: "تعذّر الاتصال بالخادم. تحقق من الإنترنت ومن تشغيل خادم E7FAZ.", noTextDetected: "لم يُعثر على نص واضح في الصورة. جرّب صورة أوضح ومضاءة جيداً.", audioTooLarge: "التسجيل يتجاوز 20 ميغابايت. أعد التسجيل لمدة أقصر.", discardAudio: "حذف التسجيل",
     fileTooLarge: "حجم الصورة يتجاوز 5 ميغابايت. اختر صورة أصغر.", fileTypeError: "نوع الصورة غير مدعوم. استخدم JPEG أو PNG أو WEBP.",
     reevaluate: "إعادة التقييم بعد تصحيح النص", errorsTitle: "تفصيل الأخطاء", critical: "حرج", major: "نقص", review: "يحتاج مراجعة", minor: "إضافي", spelling: "أخطاء إملائية محتملة", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد اختلافات في الأرقام أو الوحدات أو كلمات النفي أو المصطلحات العلمية المعروفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في الأرقام والوحدات والنفي والمصطلحات العلمية المدرجة في قاموس محدود؛ وهذا لا يثبت صحة المعنى.", semanticRecommendation: "توصية المراجعة", semanticCritical: "مراجعة حقيقة أساسية", semanticParaphrase: "احتمال إعادة صياغة", semanticWording: "مراجعة الصياغة", semanticLow: "تشابه منخفض", missingMarkers: "مؤشرات ناقصة", unexpectedMarkers: "مؤشرات إضافية", dimensionNegations: "كلمات النفي", dimensionScience: "المصطلحات العلمية", dimensionNumbers: "الأرقام والوحدات والتواريخ", dimensionMatch: "متطابق", dimensionMismatch: "يوجد اختلاف",
   },
@@ -42,7 +61,7 @@ const copy = {
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L’audio est envoyé temporairement au serveur puis le fichier temporaire est supprimé. Il reste en mémoire dans la page jusqu’à la comparaison, sans être enregistré dans un compte ni un historique.",
-    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", apiNotConfigured: "L’adresse du serveur E7FAZ n’est pas configurée. Définissez VITE_API_URL dans les variables de build.", connectionError: "Connexion au serveur impossible. Vérifiez Internet et le démarrage de l’API E7FAZ.", noTextDetected: "Aucun texte lisible détecté. Essayez une image plus nette et mieux éclairée.", audioTooLarge: "L’enregistrement dépasse 20 Mo. Faites un enregistrement plus court.", discardAudio: "Supprimer l’enregistrement",
+    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", requestTimeout: "Le serveur met trop de temps à répondre. Veuillez réessayer.", apiNotConfigured: "L’adresse du serveur E7FAZ n’est pas configurée. Définissez VITE_API_URL dans les variables de build.", connectionError: "Connexion au serveur impossible. Vérifiez Internet et le démarrage de l’API E7FAZ.", noTextDetected: "Aucun texte lisible détecté. Essayez une image plus nette et mieux éclairée.", audioTooLarge: "L’enregistrement dépasse 20 Mo. Faites un enregistrement plus court.", discardAudio: "Supprimer l’enregistrement",
     fileTooLarge: "L’image dépasse 5 Mo. Choisissez une image plus légère.", fileTypeError: "Format non pris en charge. Utilisez JPEG, PNG ou WEBP.",
     reevaluate: "Réévaluer après correction", errorsTitle: "Détail des erreurs", critical: "Critique", major: "Omission", review: "À vérifier", minor: "Ajout", spelling: "Erreurs orthographiques possibles", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités, négations ou termes scientifiques reconnus diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les nombres, unités, négations et termes scientifiques d’un lexique limité ; cela ne garantit pas l’exactitude du sens.", semanticRecommendation: "Recommandation", semanticCritical: "Vérifier un fait critique", semanticParaphrase: "Reformulation possible", semanticWording: "Vérifier la formulation", semanticLow: "Similarité faible", missingMarkers: "Marqueurs manquants", unexpectedMarkers: "Marqueurs supplémentaires", dimensionNegations: "Négations", dimensionScience: "Termes scientifiques", dimensionNumbers: "Nombres, unités et dates", dimensionMatch: "Correspondance", dimensionMismatch: "Différence détectée",
   },
@@ -60,7 +79,7 @@ const copy = {
     speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is sent temporarily to the server and the temporary file is deleted after processing. It remains in page memory until the comparison succeeds and is not saved to an account or history.",
-    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", apiNotConfigured: "The E7FAZ server URL is not configured. Set VITE_API_URL in the build environment.", connectionError: "Could not connect to the server. Check your internet connection and E7FAZ API availability.", noTextDetected: "No readable text was found. Try a clearer, well-lit image.", audioTooLarge: "The recording exceeds 20 MB. Please make a shorter recording.", discardAudio: "Discard recording",
+    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", requestTimeout: "The server took too long to respond. Please try again.", apiNotConfigured: "The E7FAZ server URL is not configured. Set VITE_API_URL in the build environment.", connectionError: "Could not connect to the server. Check your internet connection and E7FAZ API availability.", noTextDetected: "No readable text was found. Try a clearer, well-lit image.", audioTooLarge: "The recording exceeds 20 MB. Please make a shorter recording.", discardAudio: "Discard recording",
     fileTooLarge: "The image exceeds 5 MB. Choose a smaller image.", fileTypeError: "Unsupported image type. Use JPEG, PNG, or WEBP.",
     reevaluate: "Re-evaluate after editing", errorsTitle: "Error breakdown", critical: "Critical", major: "Omission", review: "Review", minor: "Extra", spelling: "Possible spelling slips", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, negations, or recognized scientific terms differ. Check the original lesson.", semanticSafe: "No differences were detected in numbers, units, negations, or selected terms from a limited science vocabulary; this does not prove semantic correctness.", semanticRecommendation: "Review recommendation", semanticCritical: "Check a critical fact", semanticParaphrase: "Possible paraphrase", semanticWording: "Review wording", semanticLow: "Low similarity", missingMarkers: "Missing markers", unexpectedMarkers: "Unexpected markers", dimensionNegations: "Negations", dimensionScience: "Scientific terms", dimensionNumbers: "Numbers, units and dates", dimensionMatch: "Matched", dimensionMismatch: "Difference detected",
   },
@@ -114,13 +133,13 @@ export default function App() {
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       requireApiUrl();
-      const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
+      const response = await fetchWithTimeout(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form }, 180_000);
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(response.status === 503 ? t.extractError : typeof payload.detail === "string" ? payload.detail : t.extractError);
       const ocrResult = payload.result as OCRResult;
       if (!ocrResult.text?.trim()) throw new Error(t.noTextDetected);
       setText(ocrResult.text); setOcrConfidence(ocrResult.confidence); setStatus(t.success);
-    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.extractError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.extractError); }
     finally { setBusy(false); }
   }
 
@@ -191,13 +210,13 @@ export default function App() {
       const extension = audioBlob.type.includes("ogg") ? "ogg" : audioBlob.type.includes("mp4") ? "m4a" : "webm";
       const audioFile = new File([audioBlob], `recitation.${extension}`, { type: audioBlob.type || "audio/webm" });
       const form = new FormData(); form.append("file", audioFile); form.append("language", language);
-      const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
+      const response = await fetchWithTimeout(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form }, 180_000);
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(response.status === 503 ? t.speechError : typeof payload.detail === "string" ? payload.detail : t.speechError);
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
       setTranscript(recognizedText);
-      const resultResponse = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
+      const resultResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript: recognizedText }),
       });
@@ -206,7 +225,7 @@ export default function App() {
       setEvaluation(resultPayload.result as Evaluation);
       setAudioBlob(null);
       try {
-        const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
+        const semanticResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/semantic-check`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reference_text: text, transcript: recognizedText, language }),
         });
@@ -214,7 +233,7 @@ export default function App() {
         if (!semanticResponse.ok) throw new Error("semantic-unavailable");
         setSemantic(semanticPayload.result as SemanticResult);
       } catch { setSemanticUnavailable(true); }
-    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.speechError); }
+    } catch (error) { setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.speechError); }
     finally { setBusy(false); }
   }
 
