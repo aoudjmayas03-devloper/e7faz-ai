@@ -47,7 +47,7 @@ def test_high_similarity_is_only_a_possible_paraphrase_for_human_review(monkeypa
     assert result["is_correct"] is None
     assert result["critical_markers_match"] is True
     assert result["requires_manual_review"] is True
-    assert result["review_recommendation"] == "critical_fact_review"
+    assert result["review_recommendation"] == "possible_paraphrase_review"
     assert "advisory only" in result["notice"]
 
 
@@ -136,7 +136,7 @@ def test_semantic_api_exposes_explainable_review_recommendation(monkeypatch):
 
     assert response.status_code == 200
     result = response.json()["result"]
-    assert result["review_recommendation"] == "possible_paraphrase_review"
+    assert result["review_recommendation"] == "critical_fact_review"
     dimensions = {item["dimension"]: item for item in result["review_dimensions"]}
     assert dimensions["numeric_facts"]["missing"] == ["5kg"]
     assert dimensions["numeric_facts"]["unexpected"] == ["6kg"]
