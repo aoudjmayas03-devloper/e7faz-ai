@@ -47,7 +47,7 @@ def test_high_similarity_is_only_a_possible_paraphrase_for_human_review(monkeypa
     assert result["is_correct"] is None
     assert result["critical_markers_match"] is True
     assert result["requires_manual_review"] is True
-    assert result["review_recommendation"] == "possible_paraphrase_review"
+    assert result["review_recommendation"] == "critical_fact_review"
     assert "advisory only" in result["notice"]
 
 
@@ -119,8 +119,8 @@ def test_semantic_api_exposes_explainable_review_recommendation(monkeypatch):
             "missing_critical_markers": [],
             "unexpected_critical_markers": [],
             "requires_manual_review": True,
-            "review_recommendation": "possible_paraphrase_review",
-            "review_explanation": "Check that all lesson facts are preserved.",
+            "review_recommendation": "critical_fact_review",
+            "review_explanation": "A numeric fact differs; check the original lesson.",
             "is_correct": None,
             "notice": "Similarity is advisory only.",
         },
