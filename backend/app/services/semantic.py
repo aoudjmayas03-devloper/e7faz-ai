@@ -30,9 +30,12 @@ def extract_critical_markers(value: str, language: str) -> set[str]:
     normalized = normalize_text(value)
     words = set(tokenize(normalized))
     markers = words.intersection(_NEGATIONS[language])
+    # Normalize Arabic-Indic and Persian digits so equivalent values compare equally.
+    digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+    numeric_text = normalized.translate(digit_translation).replace("٪", "%")
     markers.update(
         re.sub(r"\s+", "", match.group(0)).casefold()
-        for match in _NUMBER_WITH_UNIT.finditer(normalized)
+        for match in _NUMBER_WITH_UNIT.finditer(numeric_text)
     )
     return {marker for marker in markers if marker}
 
