@@ -71,3 +71,8 @@ OCR confidence handling: only finite confidence values in the inclusive range
 engine values are ignored; recognized text is retained for learner review.
 The resulting confidence remains an engine signal, not a guarantee that the
 recognized lesson text is correct.
+
+The semantic review marker vocabulary includes French `non` and `ni`,
+English `nor`, and Arabic `ما` as conservative review signals. Arabic
+`ما` is context-dependent; its presence is not proof of negation. These
+markers only prompt manual review and do not determine semantic correctness.
