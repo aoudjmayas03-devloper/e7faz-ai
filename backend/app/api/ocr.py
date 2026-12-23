@@ -1,0 +1,55 @@
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
+
+from backend.app.services.ocr import OCRUnavailableError, extract_text
+
+router = APIRouter(prefix="/api/v1/ocr", tags=["OCR"])
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+LANGUAGE_MAP = {"ar": "ar", "fr": "fr", "en": "en"}
+
+
+@router.post("/extract")
+async def extract_image_text(
+    language: str = Form(...),
+    file: UploadFile = File(...),
+) -> dict:
+    """Extract printed text from one image. The image is processed in memory."""
+    if language not in LANGUAGE_MAP:
+        raise HTTPException(
+            status_code=422,
+            detail="Unsupported language. Choose ar, fr, or en.",
+        )
+
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported image type. Upload a JPEG, PNG, or WEBP image.",
+        )
+
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds the 5 MB limit.")
+
+    try:
+        from io import BytesIO
+
+        with Image.open(BytesIO(content)) as image:
+            image_format = image.format
+            image.verify()
+        if image_format not in ALLOWED_FORMATS:
+            raise HTTPException(status_code=415, detail="Unsupported image format.")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.")
+
+    try:
+        result = extract_text(content, LANGUAGE_MAP[language])
+    except OCRUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {"ok": True, "result": result}
