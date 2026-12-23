@@ -107,8 +107,8 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 ## Next milestones
 
 1. Improve OCR language/model configuration and test corpus.
-2. Browser recording and speech-to-text.
-3. Run the OCR and speech models against real Arabic, French, and English lesson samples.
+2. Validate the optional OCR and speech engines on real Arabic, French, and English lesson samples.
+3. Measure accuracy with the anonymized evaluation protocol before any production-readiness claim.
 4. Validate semantic review recommendations with a curated multilingual test set, including paraphrases and critical fact changes.
 5. Complete privacy/security review, accessibility checks, and deployment preparation.
 
@@ -162,3 +162,15 @@ See [docs/deployment.md](docs/deployment.md) for the baseline frontend/API deplo
 ## Model evaluation
 
 The OCR and speech engines have not yet been benchmarked on a verified real-world dataset. Follow the [model evaluation protocol](docs/model-evaluation-protocol.md) and run `python -m backend.scripts.evaluate_dataset` on an anonymous, human-verified CSV before making accuracy or production-readiness claims. Unit tests validate software contracts; they do not measure real OCR/ASR quality.
+
+
+## Optional model smoke tests
+
+After installing the optional engine dependencies and model runtimes, run a real local inference check with a non-sensitive sample:
+
+```bash
+python -m backend.scripts.smoke_test_models ocr --language ar --file ./sample.png
+python -m backend.scripts.smoke_test_models speech --language fr --file ./sample.wav
+```
+
+The smoke-test command reports operational metadata without printing recognized lesson text or transcripts. It does not certify accuracy. See [the local model smoke-test guide](docs/model-smoke-tests.md) for setup, privacy precautions, and result interpretation.
