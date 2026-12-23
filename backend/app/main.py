@@ -1,13 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.app.api.ocr import router as ocr_router
+
 app = FastAPI(
     title="E7FAZ API",
-    description="Initial API scaffold for the E7FAZ memorization practice app.",
-    version="0.1.0",
+    description="API for the E7FAZ memorization practice application.",
+    version="0.2.0",
 )
 
-# Local development only. Restrict to the deployed frontend origin in production.
+# Local development only. Restrict this to the deployed frontend origin in production.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -15,6 +17,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
+
+app.include_router(ocr_router)
 
 
 @app.get("/health")
