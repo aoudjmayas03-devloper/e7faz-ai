@@ -117,3 +117,13 @@ python -m pytest -q backend/tests
 ```
 
 The OCR engine remains optional. Follow the official PaddlePaddle installation matrix before installing the OCR extras for your operating system and Python version.
+
+- `POST /api/v1/speech/transcribe` — temporarily transcribes WebM, OGG, WAV, MP3, or M4A audio (up to 20 MB) in Arabic, French, or English.
+
+### Audio practice (optional dependency)
+
+Install with `python -m pip install -r backend/requirements-speech.txt`. The first transcription downloads the configured faster-whisper model (default: `base`), so it needs network access initially and sufficient disk/RAM/CPU. Set `E7FAZ_WHISPER_MODEL` to adjust the model size. CPU/int8 is used by default.
+
+Browser recording requires microphone permission and HTTPS or localhost. Audio is uploaded temporarily, written to a server temporary file, and deleted after processing. The MVP does not save recordings or transcripts as history.
+
+The current score is lexical and preliminary. It can flag synonyms, paraphrases, and speech-recognition mistakes; it is not a definitive grade.
