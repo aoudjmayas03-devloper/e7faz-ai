@@ -1,6 +1,6 @@
 # E7FAZ implementation status
 
-Last reviewed: 2026-12-24 (after French/English correlative-negation safeguards and CI verification)
+Last reviewed: 2026-12-24 (after French/English correlative-negation safeguards and CI run 51460010001)
 Branch: `main`
 
 This document separates repository implementation from work that still requires a real environment, model weights, human-reviewed data, or owner action. A green CI run does not mean the application is deployed or that optional AI models have been validated.
@@ -22,7 +22,7 @@ This document separates repository implementation from work that still requires 
 - Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
 - Evaluation CLI rejects an empty CSV with a clear command-line error; tests cover empty-dataset rejection and task/language metric aggregation.
-- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297`, `51457569143`, `51457784367`, `51458193270`, `51458851921`, `51458857867`, `51459294251`, `51459298929`, `51459302319`, `51459472701`, `51459477825`, `51459688595`, and `51459695057` completed successfully. The latest two runs validate semantic negation safeguards and their regression tests; both backend and frontend jobs passed.
+- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297`, `51457569143`, `51457784367`, `51458193270`, `51458851921`, `51458857867`, `51459294251`, `51459298929`, `51459302319`, `51459472701`, `51459477825`, `51459688595`, `51459695057`, and `51460010001` completed successfully. Run `51460010001` validates the latest semantic negation regression tests; both backend and frontend jobs passed.
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
