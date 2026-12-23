@@ -108,3 +108,35 @@ def test_ocr_endpoint_returns_structured_result_when_engine_is_mocked(monkeypatc
     assert response.json()["ok"] is True
     assert response.json()["result"]["text"] == "Bonjour le monde"
     assert response.json()["result"]["language"] == "fr"
+
+
+
+def test_ocr_endpoint_rejects_images_over_five_megabytes():
+    client = TestClient(app)
+    oversized = b"x" * (5 * 1024 * 1024 + 1)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.png", oversized, "image/png")},
+    )
+
+    assert response.status_code == 413
+
+
+def test_ocr_endpoint_reports_missing_optional_engine(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    def unavailable(image_bytes, language):
+        from backend.app.services.ocr import OCRUnavailableError
+        raise OCRUnavailableError("OCR engine is not installed.")
+
+    monkeypatch.setattr(ocr_api, "extract_text", unavailable)
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.png", _png_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
