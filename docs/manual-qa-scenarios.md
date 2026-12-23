@@ -165,3 +165,8 @@ hosting provider or reverse proxy.
 Expected: validation uses the decoded image format rather than trusting the
 client-provided MIME type. Pillow decompression-bomb errors are converted to
 a controlled HTTP 413 response. No image should reach OCR before validation.
+
+
+OCR image safety limits are currently 5 MiB per upload and 25,000,000 decoded
+pixels. The API rejects content whose decoded format does not match the
+declared JPEG, PNG, or WEBP MIME type.
