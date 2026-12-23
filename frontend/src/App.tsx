@@ -117,6 +117,7 @@ export default function App() {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [transcript, setTranscript] = useState("");
   const [detectedLanguage, setDetectedLanguage] = useState<Language | null>(null);
+  const [detectedLanguageProbability, setDetectedLanguageProbability] = useState<number | null>(null);
   const [semantic, setSemantic] = useState<SemanticResult | null>(null);
   const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
@@ -179,7 +180,7 @@ export default function App() {
 
   async function extractText() {
     if (!file) return;
-    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       requireApiUrl();
@@ -238,7 +239,7 @@ export default function App() {
           catch { setStatus(t.micError); }
         }
       }, 120_000);
-      setAudioBlob(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
+      setAudioBlob(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
     } catch (error) {
       activeStream?.getTracks().forEach(track => track.stop());
       chunksRef.current = [];
@@ -276,7 +277,7 @@ export default function App() {
   async function transcribeAndEvaluate() {
     if (!audioBlob) return;
     if (!text.trim()) { setStatus(t.noReference); return; }
-    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setSemantic(null); setSemanticUnavailable(false);
+    setBusy(true); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setSemantic(null); setSemanticUnavailable(false);
     try {
       requireApiUrl();
       const extension = audioBlob.type.includes("ogg") ? "ogg" : audioBlob.type.includes("mp4") ? "m4a" : "webm";
@@ -288,7 +289,11 @@ export default function App() {
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
       const detected = payload.result?.detected_language;
+      const rawProbability = payload.result?.detected_language_probability;
+      const probability = typeof rawProbability === "number" && Number.isFinite(rawProbability) &&
+        rawProbability >= 0 && rawProbability <= 1 ? rawProbability : null;
       setDetectedLanguage(detected === "ar" || detected === "fr" || detected === "en" ? detected : null);
+      setDetectedLanguageProbability(probability);
       setTranscript(recognizedText);
       const resultResponse = await fetchWithTimeout(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -353,7 +358,7 @@ export default function App() {
         <header className="topbar">
           <div className="brand">احفظ <span>| E7FAZ</span></div>
           <label className="language-picker"><span>{t.language}</span>
-            <select disabled={busy || recording} value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
+            <select disabled={busy || recording} value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
               <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
             </select>
           </label>
@@ -377,7 +382,7 @@ export default function App() {
           <h2>{t.upload}</h2>
           <input type="file" disabled={busy || recording} accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
             const selected = event.target.files?.[0] ?? null;
-            setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
+            setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
             if (selected && selected.size > 5 * 1024 * 1024) { setFile(null); setStatus(t.fileTooLarge); event.target.value = ""; return; }
             if (selected && !["image/jpeg", "image/png", "image/webp"].includes(selected.type)) { setFile(null); setStatus(t.fileTypeError); event.target.value = ""; return; }
             setFile(selected); setStatus("");
@@ -404,14 +409,14 @@ export default function App() {
               ? <button type="button" className="secondary-button" disabled={busy || !text.trim()} onClick={startRecording}>{t.start}</button>
               : <button type="button" className="stop-button" onClick={stopRecording}>{t.stop}</button>}
             {recording && <span className="recording-indicator" role="status">{t.recording}</span>}
-            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setDetectedLanguage(null); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
+            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setDetectedLanguage(null); setDetectedLanguageProbability(null); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
           </div>
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
           {transcript && <div className="transcript-editor">
             <label className="transcript-label" htmlFor="recognized-transcript">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}</label>
             <p className="hint">{t.languageDetectionNote}</p>
-            {detectedLanguage && detectedLanguage !== language && <p className="status" role="alert">{t.languageMismatch} ({language === "ar" ? "العربية" : language === "fr" ? "Français" : "English"} ← {detectedLanguage === "ar" ? "العربية" : detectedLanguage === "fr" ? "Français" : "English"})</p>}
+            {detectedLanguage && detectedLanguage !== language && detectedLanguageProbability !== null && detectedLanguageProbability >= 0.6 && <p className="status" role="alert">{t.languageMismatch} ({language === "ar" ? "العربية" : language === "fr" ? "Français" : "English"} ← {detectedLanguage === "ar" ? "العربية" : detectedLanguage === "fr" ? "Français" : "English"})</p>}
             <textarea id="recognized-transcript" className="transcript-box" disabled={busy} value={transcript} onChange={event => { setTranscript(event.target.value); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); }} rows={5} />
             <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
           </div>}
