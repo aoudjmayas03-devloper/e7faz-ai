@@ -1,0 +1,99 @@
+"""Optional PaddleOCR adapter.
+
+PaddleOCR is intentionally an optional, separately installed dependency because
+its runtime packages and model downloads are large and platform-sensitive.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+from io import BytesIO
+from typing import Any
+
+from PIL import Image
+
+
+class OCRUnavailableError(RuntimeError):
+    """Raised when the optional OCR engine is not installed or initialized."""
+
+
+@lru_cache(maxsize=3)
+def _engine(language: str) -> Any:
+    try:
+        from paddleocr import PaddleOCR
+    except ImportError as exc:
+        raise OCRUnavailableError(
+            "OCR engine is not installed. Install backend/requirements-ocr.txt "
+            "and the compatible PaddlePaddle runtime."
+        ) from exc
+
+    try:
+        return PaddleOCR(
+            lang=language,
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False,
+        )
+    except Exception as exc:  # PaddleOCR may fail while downloading/loading models.
+        raise OCRUnavailableError(
+            "The OCR engine could not be initialized. Check the PaddleOCR and "
+            "PaddlePaddle installation and model availability."
+        ) from exc
+
+
+def _extract_text(result: Any) -> tuple[list[str], list[float]]:
+    """Read PaddleOCR 3.x prediction output without depending on one wrapper type."""
+    texts: list[str] = []
+    scores: list[float] = []
+
+    if result is None:
+        return texts, scores
+
+    items = result if isinstance(result, (list, tuple)) else [result]
+    for item in items:
+        payload = item
+        if hasattr(item, "json"):
+            payload = item.json
+            if callable(payload):
+                payload = payload()
+        if isinstance(payload, dict) and isinstance(payload.get("res"), dict):
+            payload = payload["res"]
+
+        if isinstance(payload, dict):
+            raw_texts = payload.get("rec_texts") or []
+            raw_scores = payload.get("rec_scores") or []
+            for index, text in enumerate(raw_texts):
+                if isinstance(text, str) and text.strip():
+                    texts.append(text.strip())
+                    if index < len(raw_scores):
+                        try:
+                            scores.append(float(raw_scores[index]))
+                        except (TypeError, ValueError):
+                            pass
+
+    return texts, scores
+
+
+def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
+    """Run OCR on validated image bytes and return text lines and confidence."""
+    engine = _engine(language)
+    try:
+        import numpy as np
+
+        with Image.open(BytesIO(image_bytes)) as source:
+            image = source.convert("RGB")
+            image_array = np.asarray(image)
+        prediction = engine.predict(input=image_array)
+        lines, scores = _extract_text(prediction)
+    except OCRUnavailableError:
+        raise
+    except Exception as exc:
+        raise RuntimeError("OCR processing failed for this image.") from exc
+
+    confidence = round(sum(scores) / len(scores), 4) if scores else None
+    return {
+        "text": "\n".join(lines),
+        "lines": lines,
+        "confidence": confidence,
+        "line_count": len(lines),
+        "language": language,
+    }
