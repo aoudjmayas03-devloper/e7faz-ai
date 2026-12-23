@@ -59,3 +59,10 @@ Install optional components only in the backend environment and follow the platf
 - Semantic review: `backend/requirements-semantic.txt`.
 
 After installation, run the safe local smoke tests described in [model-smoke-tests.md](model-smoke-tests.md), then evaluate human-verified samples using [model-evaluation-protocol.md](model-evaluation-protocol.md). Do not expose public model endpoints until provider-level rate limits, request/concurrency limits, and usage alerts are configured.
+
+
+OCR confidence handling: only finite confidence values in the inclusive range
+0.0–1.0 are included in the displayed mean. Invalid, non-finite, or out-of-range
+engine values are ignored; recognized text is retained for learner review.
+The resulting confidence remains an engine signal, not a guarantee that the
+recognized lesson text is correct.
