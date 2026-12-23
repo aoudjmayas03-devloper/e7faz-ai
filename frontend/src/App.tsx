@@ -276,7 +276,7 @@ export default function App() {
         setSemanticUnavailable(true);
       }
     } catch (error) {
-      setStatus(error instanceof TypeError ? t.connectionError : error instanceof Error && error.message === "request-timeout" ? t.requestTimeout : error instanceof Error ? error.message : t.speechError);
+      setStatus(error instanceof TypeError ? t.connectionError : isRequestTimeout(error) ? t.requestTimeout : error instanceof Error ? error.message : t.speechError);
     } finally {
       setBusy(false);
     }
