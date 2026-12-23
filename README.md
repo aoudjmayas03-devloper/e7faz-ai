@@ -21,7 +21,7 @@ OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are insta
 - Guest-first; no account required.
 - Printed text images only.
 - OCR extraction with manual correction.
-- Browser voice recording and speech-to-text (next milestone).
+- Browser voice recording and optional speech-to-text with faster-whisper.
 - Literal and semantic comparison.
 - Feedback for omissions, paraphrases, and meaning-critical changes.
 - Temporary processing; recordings are not retained by default.
@@ -93,7 +93,7 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 1. Improve OCR language/model configuration and test corpus.
 2. Browser recording and speech-to-text.
-3. Literal and semantic comparison.
+3. Literal comparison plus optional multilingual semantic similarity (advisory only).
 4. Scoring, feedback, and automated tests.
 5. Privacy review and deployment.
 
@@ -101,11 +101,12 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 - `GET /health` — API health check.
 - `POST /api/v1/ocr/extract` — extracts printed lesson text from a JPEG, PNG, or WEBP image.
-- `POST /api/v1/practice/evaluate` — compares a reviewed reference text with a supplied transcript.
+- `POST /api/v1/practice/evaluate` — literal token comparison.
+- `POST /api/v1/practice/semantic-check` — optional semantic similarity and critical-marker review; requires the optional semantic model.
 
 ### Practice evaluation baseline
 
-The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, and inserted words. Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Semantic evaluation and speech transcription are not implemented yet.
+The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, and inserted words. Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity and flags selected numeric/unit/negation changes, but never decides correctness.
 
 ### Run backend tests
 
@@ -126,4 +127,4 @@ Install with `python -m pip install -r backend/requirements-speech.txt`. The fir
 
 Browser recording requires microphone permission and HTTPS or localhost. Audio is uploaded temporarily, written to a server temporary file, and deleted after processing. The MVP does not save recordings or transcripts as history.
 
-The current score is lexical and preliminary. It can flag synonyms, paraphrases, and speech-recognition mistakes; it is not a definitive grade.
+The displayed score remains lexical and preliminary. The optional semantic endpoint uses `paraphrase-multilingual-MiniLM-L12-v2` and must be installed separately with `python -m pip install -r backend/requirements-semantic.txt`. It is advisory only: it does not decide correctness. Basic numeric/unit/negation marker checks are safeguards, not complete fact verification. The semantic model download requires internet access and sufficient disk, RAM, and CPU.
