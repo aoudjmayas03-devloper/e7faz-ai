@@ -192,7 +192,7 @@ export default function App() {
         <header className="topbar">
           <div className="brand">احفظ <span>| E7FAZ</span></div>
           <label className="language-picker"><span>{t.language}</span>
-            <select value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
+            <select disabled={busy || recording} value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
               <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
             </select>
           </label>
@@ -200,7 +200,7 @@ export default function App() {
         <section className="hero"><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="intro">{t.intro}</p></section>
         <section className="panel">
           <h2>{t.upload}</h2>
-          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
+          <input type="file" disabled={busy || recording} accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => {
             const selected = event.target.files?.[0] ?? null;
             setText(""); setOcrConfidence(null); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false);
             if (selected && selected.size > 5 * 1024 * 1024) { setFile(null); setStatus(t.fileTooLarge); event.target.value = ""; return; }
@@ -213,7 +213,7 @@ export default function App() {
         </section>
         <section className="panel">
           <h2>{t.result}</h2>
-          <textarea value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
+          <textarea disabled={busy} value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
           {ocrConfidence !== null && <p className="ocr-confidence" role="status">
             {language === "ar" ? "مؤشر ثقة محرك OCR: " : language === "fr" ? "Indice de confiance OCR : " : "OCR engine confidence: "}
             <strong>{Math.round(ocrConfidence * 100)}%</strong>
@@ -234,7 +234,7 @@ export default function App() {
           <p className="hint">{t.privacy}</p>
           {evaluation && <div className="evaluation" aria-live="polite">
             <label className="transcript-label">{language === "ar" ? "النص الذي تعرّف عليه النظام — راجعه" : language === "fr" ? "Texte reconnu — vérifiez-le" : "Recognized transcript — review it"}
-              <textarea className="transcript-box" value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
+              <textarea className="transcript-box" disabled={busy} value={transcript} onChange={event => setTranscript(event.target.value)} rows={5} />
               <button type="button" className="secondary-button" disabled={busy || !transcript.trim()} onClick={reevaluateTranscript}>{t.reevaluate}</button>
             </label>
             <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
