@@ -11,7 +11,7 @@ This document separates repository implementation from work that still requires 
 - FastAPI backend with versioned OCR, speech, literal-practice, semantic-review, and capability-status endpoints.
 - Printed-image OCR adapter using optional PaddleOCR, with upload validation and safe unavailable responses.
 - Speech adapter using optional faster-whisper, automatic spoken-language detection, bounded metadata, and temporary-file cleanup.
-- Literal token-alignment evaluator with review markers for selected negations, numbers, dates, units, and science vocabulary.
+- Literal token-alignment evaluator with review markers for negations, numbers, dates, units, and science vocabulary; French elided negation is preserved across verb forms without misclassifying `n'importe`.
 - Optional semantic similarity adapter whose result remains advisory; it never declares the learner's answer correct.
 - Frontend flow for image selection, OCR text correction, microphone recording, transcript correction, and comparison.
 - OCR prediction iterables are fully consumed before releasing the converted image buffer, including lazy iterator implementations.
@@ -22,7 +22,7 @@ This document separates repository implementation from work that still requires 
 - Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
 - Evaluation CLI rejects an empty CSV with a clear command-line error; tests cover empty-dataset rejection and task/language metric aggregation.
-- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297` (evaluation dataset tests), `51457569143` (smoke-test documentation), and `51457784367` (latest `main` commit) completed successfully.
+- CI checks for backend compilation, the full backend test suite, and the frontend production build; runs `51457521297` (evaluation dataset tests), `51457569143` (smoke-test documentation), `51457784367` (latest pre-fix `main` commit), and `51458193270` (French elided-negation regression; backend and frontend) completed successfully.
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
