@@ -49,7 +49,7 @@ const copy = {
     recordingLimitReached: "تم إيقاف التسجيل تلقائياً بعد دقيقتين. يمكنك الآن تحويله إلى نص.", start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
     practice: "3. التسميع", transcribe: "تحويل التسجيل إلى نص وتقييمه", processing: "جارٍ تحليل التسجيل...",
     score: "نسبة تطابق الكلمات حرفياً", scoreNote: "هذه النسبة تقيس تطابق الكلمات فقط، ولا تثبت فهم الدرس أو صحة المعنى. راجع الاختلافات والمصطلحات العلمية.", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
-    noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
+    noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح وأنه غير مستخدم من تطبيق آخر.", micDenied: "تم رفض إذن الميكروفون. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.", micUnsupported: "التسجيل غير مدعوم في هذا المتصفح أو السياق. افتح الموقع عبر HTTPS أو استخدم متصفحاً حديثاً.",
     extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.", transcriptEmpty: "لم يتم التعرف على كلام واضح في التسجيل. حاول التسجيل مجدداً وبصوت واضح.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
@@ -68,7 +68,7 @@ const copy = {
     recordingLimitReached: "Enregistrement arrêté automatiquement après deux minutes. Vous pouvez maintenant le transcrire.", start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
     practice: "3. Récitation", transcribe: "Transcrire et évaluer", processing: "Analyse audio...",
     score: "Taux de correspondance littérale", scoreNote: "Ce taux mesure uniquement les mots identiques. Il ne prouve ni la compréhension ni l’exactitude du sens. Vérifiez les différences et les termes scientifiques.", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
-    noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur.",
+    noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur et qu’aucune autre application ne l’utilise.", micDenied: "Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.", micUnsupported: "L’enregistrement n’est pas pris en charge par ce navigateur ou ce contexte. Ouvrez le site en HTTPS ou utilisez un navigateur récent.",
     extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.", transcriptEmpty: "Aucune parole claire n’a été reconnue. Réessayez avec un enregistrement plus audible.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
@@ -87,7 +87,7 @@ const copy = {
     recordingLimitReached: "Recording stopped automatically after two minutes. You can now transcribe it.", start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
     practice: "3. Recitation", transcribe: "Transcribe and evaluate", processing: "Analysing audio...",
     score: "Literal word match rate", scoreNote: "This rate measures exact word matches only. It does not prove understanding or factual correctness. Review differences and scientific terms.", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
-    noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission.",
+    noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission and make sure another app is not using it.", micDenied: "Microphone permission was denied. Allow microphone access in your browser settings.", micUnsupported: "Recording is not supported by this browser or context. Open the site over HTTPS or use a modern browser.",
     extractError: "Text extraction failed. Check the API server and OCR engine.",
     speechError: "Transcription failed. Check speech engine installation.", transcriptEmpty: "No clear speech was recognized. Please record again in a quieter environment.",
     success: "Text extracted. Review and correct it before reciting.",
@@ -189,6 +189,8 @@ export default function App() {
   async function startRecording() {
     let activeStream: MediaStream | null = null;
     try {
+      const localDevelopmentHost = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+      if (!window.isSecureContext && !localDevelopmentHost) throw new Error("insecure-context");
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("unsupported");
       activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!mountedRef.current) {
@@ -230,12 +232,19 @@ export default function App() {
         }
       }, 120_000);
       setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
-    } catch {
+    } catch (error) {
       activeStream?.getTracks().forEach(track => track.stop());
       chunksRef.current = [];
       recorderRef.current = null;
       if (!mountedRef.current) return;
-      setRecording(false); setStatus(t.micError);
+      const errorName = error instanceof DOMException ? error.name : "";
+      const message = error instanceof Error ? error.message : "";
+      const statusMessage = message === "unsupported" || message === "insecure-context"
+        ? t.micUnsupported
+        : errorName === "NotAllowedError" || errorName === "SecurityError"
+          ? t.micDenied
+          : t.micError;
+      setRecording(false); setStatus(statusMessage);
     }
   }
 
