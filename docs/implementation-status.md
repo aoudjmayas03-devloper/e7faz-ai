@@ -1,6 +1,6 @@
 # E7FAZ implementation status
 
-Last reviewed: 2026-12-23 (after Arabic negation safeguard and CI verification)
+Last reviewed: 2026-12-24 (after French/English correlative-negation safeguards and CI verification)
 Branch: `main`
 
 This document separates repository implementation from work that still requires a real environment, model weights, human-reviewed data, or owner action. A green CI run does not mean the application is deployed or that optional AI models have been validated.
