@@ -136,3 +136,8 @@ def test_numeric_tokenizer_does_not_absorb_the_start_of_an_ordinary_word():
     assert tokenize("The lesson lasts 20 minutes and 20 paragraphs.") == [
         "the", "lesson", "lasts", "20", "minutes", "and", "20", "paragraphs"
     ]
+
+
+def test_unit_spacing_is_normalized_without_changing_the_value():
+    assert tokenize("The temperature is 20°C.") == tokenize("The temperature is 20 °C.")
+    assert tokenize("The speed is 12km/h.") == tokenize("The speed is 12 km/h.")
