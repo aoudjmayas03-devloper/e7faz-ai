@@ -89,3 +89,9 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 .dimension-match { color: #287344; }
 .dimension-mismatch { color: #a83232; }
 .review-dimension p { margin: 8px 0 0; font-size: .86rem; }
+
+/* Visible keyboard focus for learners navigating without a mouse. */
+:where(button, select, input, textarea):focus-visible {
+  outline: 3px solid #287344;
+  outline-offset: 3px;
+}
