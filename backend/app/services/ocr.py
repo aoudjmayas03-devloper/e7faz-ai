@@ -99,9 +99,11 @@ def extract_text(image_bytes: bytes, language: str) -> dict[str, Any]:
         import numpy as np
 
         with Image.open(BytesIO(image_bytes)) as source:
-            image = source.convert("RGB")
-            image_array = np.asarray(image)
-        prediction = engine.predict(input=image_array)
+            with source.convert("RGB") as image:
+                image_array = np.asarray(image)
+                # Keep the converted PIL image alive until the OCR engine has
+                # finished consuming the NumPy view backed by its pixel buffer.
+                prediction = engine.predict(input=image_array)
         lines, scores = _extract_text(prediction)
         lines = clean_recognized_lines(lines)
     except OCRUnavailableError:
