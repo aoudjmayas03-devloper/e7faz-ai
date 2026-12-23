@@ -72,7 +72,7 @@ def tokenize(value: str) -> list[str]:
     # Expand common French elided negation so the negative particle is not lost
     # when punctuation tokenization separates an apostrophe.
     normalized = re.sub(
-        r"\bn['’](?=(?:est|a|as|avons|avez|ont|avait|avaient|étais|était|étaient)\b)",
+        r"\bn['’](?!(?:importe)\b)(?=\w)",
         "ne ",
         normalized,
         flags=re.IGNORECASE,
