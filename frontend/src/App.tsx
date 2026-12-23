@@ -154,7 +154,6 @@ export default function App() {
       const recognizedText = String(payload.result?.text ?? "").trim();
       if (!recognizedText) throw new Error(t.transcriptEmpty);
       setTranscript(recognizedText);
-      setAudioBlob(null);
       const resultResponse = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference_text: text, transcript: recognizedText }),
@@ -162,6 +161,7 @@ export default function App() {
       const resultPayload = await resultResponse.json().catch(() => ({}));
       if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
       setEvaluation(resultPayload.result as Evaluation);
+      setAudioBlob(null);
       try {
         const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
           method: "POST", headers: { "Content-Type": "application/json" },
