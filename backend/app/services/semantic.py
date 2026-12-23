@@ -41,7 +41,7 @@ _SCIENCE_TERMS = {
         "chlorophyll": ("اليخضور", "كلوروفيل"),
         "photosynthesis": ("التركيب الضوئي", "البناء الضوئي"),
         "cellular_respiration": ("التنفس الخلوي",),
-        "fermentation": ("التخمر", "التخمّر"),
+        "fermentation": ("التخمر",),
         "oxygen": ("الأكسجين", "اوكسجين"),
         "carbon_dioxide": ("ثاني أكسيد الكربون",),
         "glucose": ("الغلوكوز", "الجلوكوز"),
