@@ -50,6 +50,8 @@ For every recording, compare the recognized transcript with a manually verified 
 
 Use the same recordings and references when comparing candidate speech models. Do not treat a high model confidence value as a substitute for transcript review.
 
+The speech adapter currently asks Whisper to detect the spoken language automatically rather than forcing the learner's selected lesson language. The selected language remains the expected lesson language; compare it with the model's detected-language metadata and warn on a mismatch. Detection is advisory and must not silently change the lesson language or claim that the transcript is accurate.
+
 ## 5. Practice evaluator safety checks
 
 The evaluator must continue to follow these rules:
