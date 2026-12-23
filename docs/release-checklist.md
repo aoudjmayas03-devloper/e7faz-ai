@@ -49,6 +49,8 @@ Expected: a 100% **literal token match rate** for this exact sample. This is not
 - [ ] Confirm changing the selected image clears stale OCR, audio, and evaluation results.
 - [ ] Record a short test sentence after granting microphone permission.
 - [ ] Stop recording and confirm the browser releases the microphone.
+- [ ] Discard an unsubmitted recording and confirm its audio/transcript state is cleared.
+- [ ] Confirm audio is cleared from page state after a successful literal evaluation.
 - [ ] Transcribe in each supported language after the speech engine is installed.
 - [ ] Edit the recognized transcript and re-evaluate it.
 - [ ] Confirm changed negations, numbers, units, dates, and recognized science terms are highlighted for review.
