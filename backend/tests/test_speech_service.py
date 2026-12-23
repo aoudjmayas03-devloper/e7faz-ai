@@ -21,7 +21,7 @@ def test_transcribe_audio_deletes_temporary_file_after_success(monkeypatch):
                 SimpleNamespace(text=" le monde  "),
                 SimpleNamespace(text="   "),
             ]
-            info = SimpleNamespace(language="fr", duration=2.345)
+            info = SimpleNamespace(language="fr", language_probability=0.93, duration=2.345)
             return iter(segments), info
 
     monkeypatch.setattr(speech, "_load_model", lambda: FakeModel())
