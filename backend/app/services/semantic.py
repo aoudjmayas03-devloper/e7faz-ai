@@ -30,11 +30,13 @@ _NUMERIC_DATE = re.compile(
     r"(?<!\d)(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})(?!\d)"
 )
 _NUMBER_WITH_UNIT = re.compile(
-    r"(?<![\w])[-+]?\d+(?:[.,]\d+)?\s?(?:"
-    r"km/h|m/s|cm2|m2|mm2|°c|°f|kpa|mpa|pa|kg|mg|cm|mm|km|ml|"
-    r"mol|hz|khz|mhz|ghz|kj|mj|kw|mw|kv|mv|ma|μm|µm|nm|"
+    r"(?<![\w])[-+]?\d+(?:[.,]\d+)?(?:\s?(?:"
+    # Keep longer unit symbols before single-letter units and require a
+    # boundary after the suffix (so 12 minutes is not misread as 12 m).
+    r"km/h|m/s|cm2|mm2|m2|°c|°f|kpa|mpa|pa|kg|mg|cm|mm|km|ml|"
+    r"mol|khz|mhz|ghz|hz|kj|mj|kw|mw|kv|mv|ma|μm|µm|nm|"
     r"°|%|٪|n|j|w|v|a|g|l|m|s|k"
-    r")?",
+    r"))?(?![\w])",
     flags=re.IGNORECASE,
 )
 # A deliberately small starter vocabulary of meaning-critical school science terms.
