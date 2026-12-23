@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
 type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
-type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };
+type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };\ntype SemanticResult = { similarity: number; critical_markers_match: boolean; missing_critical_markers: string[]; unexpected_critical_markers: string[]; requires_manual_review: boolean; is_correct: null; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
@@ -21,7 +21,7 @@ const copy = {
     speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.",
     success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
     privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
-    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
+    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.", semanticTitle: "مؤشر التشابه الدلالي (تجريبي)", semanticUnavailable: "التقييم الدلالي غير متاح حالياً؛ نتيجة المقارنة الحرفية أعلاه ما زالت صالحة.", semanticReview: "توجد أرقام أو وحدات أو كلمات نفي مختلفة؛ راجع الدرس الأصلي.", semanticSafe: "لم تُكتشف اختلافات في مؤشرات الأرقام والوحدات والنفي، لكن هذا لا يثبت صحة المعنى.",
   },
   fr: {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
@@ -37,7 +37,7 @@ const copy = {
     speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.",
     success: "Extraction terminée. Vérifiez le texte avant la récitation.",
     privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
-    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
+    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.", semanticTitle: "Similarité sémantique (expérimentale)", semanticUnavailable: "L'analyse sémantique est indisponible. La comparaison lexicale ci-dessus reste valable.", semanticReview: "Des nombres, unités ou négations diffèrent : vérifiez la leçon originale.", semanticSafe: "Aucune différence détectée dans les marqueurs numériques/unités/négation, sans garantie d'exactitude du sens.",
   },
   en: {
     eyebrow: "Your revision assistant", title: "E7FAZ",
@@ -53,7 +53,7 @@ const copy = {
     speechError: "Transcription failed. Check speech engine installation.",
     success: "Text extracted. Review and correct it before reciting.",
     privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
-    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
+    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.", semanticTitle: "Semantic similarity (experimental)", semanticUnavailable: "Semantic analysis is currently unavailable. The literal comparison above is still available.", semanticReview: "Numbers, units, or negation markers differ. Check the original lesson.", semanticSafe: "No numeric, unit, or negation marker differences detected; this does not prove semantic correctness.",
   },
 };
 
@@ -65,7 +65,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);\n  const [semantic, setSemantic] = useState<SemanticResult | null>(null);\n  const [semanticUnavailable, setSemanticUnavailable] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const t = copy[language];
@@ -73,7 +73,7 @@ export default function App() {
 
   async function extractText() {
     if (!file) return;
-    setBusy(true); setStatus(""); setEvaluation(null);
+    setBusy(true); setStatus(""); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false);
     const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
       const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
@@ -124,6 +124,15 @@ export default function App() {
       const resultPayload = await resultResponse.json();
       if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
       setEvaluation(resultPayload.result as Evaluation);
+      try {
+        const semanticResponse = await fetch(`${API_URL}/api/v1/practice/semantic-check`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference_text: text, transcript, language }),
+        });
+        const semanticPayload = await semanticResponse.json();
+        if (!semanticResponse.ok) throw new Error("semantic-unavailable");
+        setSemantic(semanticPayload.result as SemanticResult);
+      } catch { setSemanticUnavailable(true); }
     } catch (error) { setStatus(error instanceof Error ? error.message : t.speechError); }
     finally { setBusy(false); }
   }
@@ -175,6 +184,15 @@ export default function App() {
             {evaluation.different.length > 0 && <p><b>{t.different}:</b> {evaluation.different.map(item => `${item.expected} ← ${item.spoken}`).join(" · ")}</p>}
             {evaluation.inserted.length > 0 && <p><b>{t.inserted}:</b> {evaluation.inserted.join("، ")}</p>}
             <p className="hint">{t.warning}</p>
+            {(semantic || semanticUnavailable) && <div className="semantic-result">
+              <h3>{t.semanticTitle}</h3>
+              {semanticUnavailable && <p className="hint">{t.semanticUnavailable}</p>}
+              {semantic && <>
+                <strong>{Math.round(semantic.similarity * 100)}%</strong>
+                <p>{semantic.requires_manual_review ? t.semanticReview : t.semanticSafe}</p>
+                <p className="hint">{semantic.notice}</p>
+              </>}
+            </div>}
           </div>}
         </section>
         {status && <p className="status" role="status">{status}</p>}
