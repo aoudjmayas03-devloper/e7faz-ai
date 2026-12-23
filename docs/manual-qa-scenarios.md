@@ -251,3 +251,17 @@ only when the probability is a valid number from 0.60 to 1.00. Missing or invali
 probability metadata suppresses that warning. This threshold is not a calibrated
 confidence guarantee. The detected language must not silently change the selected
 lesson language or be treated as proof that the transcript is accurate. This scenario requires a real model and a controlled multilingual recording; mocked CI tests validate the API contract but not detection accuracy.
+
+
+## French elided-negation regression
+
+- Compare a reference containing common and less frequent French elisions, including
+  `n'est`, `n'existe`, `n'aurait`, and `n'ira`, with a transcript omitting
+  the negative particle.
+- Confirm the missing `ne` marker is classified as a critical fact mismatch.
+- Check that `n'importe` is not expanded into a negation marker.
+- Repeat with apostrophe and typographic apostrophe input where supported.
+
+Expected: the evaluator preserves the explicit negative particle in French elided
+forms without treating the lexical expression `n'importe` as a negation. This is
+a conservative literal safeguard, not full French grammar or semantic analysis.
