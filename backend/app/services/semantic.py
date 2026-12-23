@@ -15,12 +15,12 @@ from backend.app.services.evaluation import normalize_text, tokenize
 _NEGATIONS = {
     "ar": {"لا", "لم", "لن", "ليس", "ليست", "ليسا", "ليسوا", "لست", "لسنا", "لستم", "غير", "بدون"},
     "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans"},
-    "en": {"no", "not", "never", "none", "without", "neither", "cannot"},
+    "en": {"no", "not", "never", "none", "without", "neither"},
 }
 _CONTRACTION_NEGATIONS = {
     "fr": re.compile(r"\bn['’](?:est|sont|a|ont|avait|avaient|étais|était|étaient)\b"),
     "en": re.compile(
-        r"\b(?:can['’]t|don['’]t|doesn['’]t|didn['’]t|isn['’]t|aren['’]t|"
+        r"\b(?:cannot|can['’]t|don['’]t|doesn['’]t|didn['’]t|isn['’]t|aren['’]t|"
         r"wasn['’]t|weren['’]t|won['’]t|wouldn['’]t|shouldn['’]t|"
         r"couldn['’]t|mustn['’]t|haven['’]t|hasn['’]t|hadn['’]t)\b"
     ),
