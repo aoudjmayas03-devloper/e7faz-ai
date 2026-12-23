@@ -57,7 +57,7 @@ _SCIENCE_TERMS = {
         "cell_wall": ("جدار خلوي", "الجدار الخلوي"),
         "vacuole": ("فجوة", "فجوة عصارية"),
         "ribosome": ("ريبوسوم", "ريبوزوم"),
-        "bacteria": ("بكتيريا", "جراثيم"),
+        "bacteria": ("بكتيريا",),
         "yeast": ("خميرة", "الخميرة"),
         "aerobic_respiration": ("التنفس الهوائي",),
         "anaerobic_respiration": ("التنفس اللاهوائي",),
