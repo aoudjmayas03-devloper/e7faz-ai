@@ -50,3 +50,28 @@ def test_practice_endpoint_enforces_text_size_limit():
         json={"reference_text": "a" * 30_001, "transcript": "a"},
     )
     assert response.status_code == 422
+
+
+def test_cors_allows_local_frontend_origin():
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_cors_does_not_allow_unknown_origin():
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert "access-control-allow-origin" not in response.headers
