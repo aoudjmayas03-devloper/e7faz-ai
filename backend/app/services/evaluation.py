@@ -39,6 +39,14 @@ def normalize_text(value: str) -> str:
 
 def tokenize(value: str) -> list[str]:
     normalized = normalize_text(value)
+    # Expand common French elided negation so the negative particle is not lost
+    # when punctuation tokenization separates an apostrophe.
+    normalized = re.sub(
+        r"\bn['’](?=(?:est|a|as|avons|avez|ont|avait|avaient|étais|était|étaient|étaient)\b)",
+        "ne ",
+        normalized,
+        flags=re.IGNORECASE,
+    )
     tokens = [token.strip() for token in _TOKEN_PATTERN.findall(normalized) if token.strip()]
     # Treat optional spacing between a numeric value and its unit as equivalent.
     unit_suffix = (
