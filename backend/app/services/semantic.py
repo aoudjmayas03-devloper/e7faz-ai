@@ -17,9 +17,11 @@ _NEGATIONS = {
     "en": {"no", "not", "never", "none", "without", "neither"},
 }
 _NUMBER_WITH_UNIT = re.compile(
-    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
+    r"(?<!\\w)[+-]?\\d+(?:[.,]\\d+)?\\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
     flags=re.IGNORECASE,
 )
+_HIGH_SIMILARITY_THRESHOLD = 0.78
+_MODERATE_SIMILARITY_THRESHOLD = 0.55
 
 
 def extract_critical_markers(value: str, language: str) -> set[str]:
@@ -30,11 +32,10 @@ def extract_critical_markers(value: str, language: str) -> set[str]:
     normalized = normalize_text(value)
     words = set(tokenize(normalized))
     markers = words.intersection(_NEGATIONS[language])
-    # Normalize Arabic-Indic and Persian digits so equivalent values compare equally.
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
     markers.update(
-        re.sub(r"\s+", "", match.group(0)).casefold()
+        re.sub(r"\\s+", "", match.group(0)).casefold()
         for match in _NUMBER_WITH_UNIT.finditer(numeric_text)
     )
     return {marker for marker in markers if marker}
@@ -58,7 +59,7 @@ def assess_semantic_similarity(
     transcript: str,
     language: str,
 ) -> dict[str, Any]:
-    """Return an advisory similarity score and critical-marker review flags."""
+    """Return advisory similarity and a conservative, explainable review recommendation."""
     if not reference.strip() or not transcript.strip():
         raise ValueError("Both reference and transcript must contain text.")
 
@@ -73,14 +74,44 @@ def assess_semantic_similarity(
         normalize_embeddings=True,
         convert_to_numpy=True,
     )
-    similarity = float(sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1])))
+    similarity = float(
+        sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1]))
+    )
+    similarity = max(0.0, min(1.0, similarity))
+    critical_match = not missing_markers and not unexpected_markers
+
+    if not critical_match:
+        recommendation = "critical_fact_review"
+        explanation = (
+            "A number, unit, or negation differs. Check the original lesson before "
+            "considering whether the wording is equivalent."
+        )
+    elif similarity >= _HIGH_SIMILARITY_THRESHOLD:
+        recommendation = "possible_paraphrase_review"
+        explanation = (
+            "The meaning may be similar despite different wording. A person must "
+            "confirm that every fact in the lesson is preserved."
+        )
+    elif similarity >= _MODERATE_SIMILARITY_THRESHOLD:
+        recommendation = "wording_review"
+        explanation = (
+            "The texts have partial semantic similarity. Review the changed wording "
+            "against the lesson."
+        )
+    else:
+        recommendation = "low_similarity_review"
+        explanation = (
+            "The texts appear substantially different. Review the recitation manually."
+        )
 
     return {
-        "similarity": round(max(0.0, min(1.0, similarity)), 4),
-        "critical_markers_match": not missing_markers and not unexpected_markers,
+        "similarity": round(similarity, 4),
+        "critical_markers_match": critical_match,
         "missing_critical_markers": missing_markers,
         "unexpected_critical_markers": unexpected_markers,
-        "requires_manual_review": bool(missing_markers or unexpected_markers),
+        "requires_manual_review": True,
+        "review_recommendation": recommendation,
+        "review_explanation": explanation,
         "is_correct": None,
         "notice": (
             "Similarity is advisory only. It does not establish correctness; "
