@@ -155,6 +155,8 @@ The displayed score remains lexical and preliminary. The optional semantic endpo
 
 Use [docs/release-checklist.md](docs/release-checklist.md) for the local API smoke tests, multilingual UI checks, privacy checks, and evidence required before a release.
 
+Use [docs/manual-qa-scenarios.md](docs/manual-qa-scenarios.md) for end-to-end browser, microphone, multilingual negation, optional-model failure, and privacy checks. These manual checks are still required in addition to CI.
+
 ## Deployment
 
 See [docs/deployment.md](docs/deployment.md) for the baseline frontend/API deployment procedure, required environment variables, verification steps, and optional-model limitations. Deployment is not complete until the actual hosted URLs and model checks have been verified.
