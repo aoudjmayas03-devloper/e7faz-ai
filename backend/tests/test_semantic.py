@@ -434,3 +434,50 @@ def test_overlapping_alias_matcher_preserves_repeated_mentions(
 ):
     markers = semantic.extract_scientific_term_counts(text, language)
     assert markers[concept] == expected_count
+
+
+@pytest.mark.parametrize("failure", [ValueError("bad model cache"), OSError("offline")])
+def test_model_initialization_failures_become_safe_runtime_errors(monkeypatch, failure):
+    def fail_loading():
+        raise failure
+
+    monkeypatch.setattr(semantic, "_load_model", fail_loading)
+    with pytest.raises(RuntimeError, match="Semantic model could not be initialized"):
+        assess_semantic_similarity(
+            "Plants absorb water.", "Plants take in water.", "en"
+        )
+
+
+def test_model_inference_failure_becomes_safe_runtime_error(monkeypatch):
+    class BrokenModel:
+        def encode(self, *args, **kwargs):
+            raise ValueError("private runtime detail")
+
+    monkeypatch.setattr(semantic, "_load_model", lambda: BrokenModel())
+    with pytest.raises(RuntimeError, match="Semantic model could not be initialized") as error:
+        assess_semantic_similarity(
+            "Plants absorb water.", "Plants take in water.", "en"
+        )
+    assert "private runtime detail" not in str(error.value)
+
+
+def test_semantic_api_returns_503_for_model_runtime_failure(monkeypatch):
+    import backend.app.api.semantic as semantic_api
+
+    def failed_inference(*args):
+        raise RuntimeError(
+            "Semantic model could not be initialized or inference failed. "
+            "Verify the model files, runtime, and available memory."
+        )
+
+    monkeypatch.setattr(semantic_api, "assess_semantic_similarity", failed_inference)
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Reference text",
+            "transcript": "Spoken text",
+            "language": "en",
+        },
+    )
+    assert response.status_code == 503
+    assert "could not be initialized" in response.json()["detail"]
