@@ -57,3 +57,18 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 
 .transcript-label { display: block; margin: 18px 0; color: #315c3c; font-weight: 700; line-height: 1.8; }
 .transcript-box { display: block; margin-top: 8px; background: #fff; font-weight: 400; }
+
+
+.error-summary { margin-top: 18px; padding: 16px; border: 1px solid #d6e2d8; border-radius: 12px; background: #fff; }
+.error-summary h3 { margin: 0 0 12px; color: #234b30; font-size: 1rem; }
+.error-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.error-counts span { padding: 8px 10px; border-radius: 9px; background: #f3f7f3; color: #53645a; font-size: .85rem; }
+.error-counts strong { color: #234b30; }
+.error-list { margin: 14px 0 0; padding-inline-start: 22px; }
+.error-list li { margin: 9px 0; padding: 9px 10px; border-radius: 8px; background: #f8fbf8; line-height: 1.7; }
+.error-list li strong, .error-list li span { display: block; overflow-wrap: anywhere; }
+.error-list li span { color: #68766d; font-size: .88rem; }
+.error-list .severity-critical { border-inline-start: 4px solid #a83232; }
+.error-list .severity-major { border-inline-start: 4px solid #b7791f; }
+.error-list .severity-review { border-inline-start: 4px solid #287344; }
+.error-list .severity-minor { border-inline-start: 4px solid #8a968d; }
