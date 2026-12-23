@@ -38,7 +38,7 @@ def normalize_text(value: str) -> str:
 
 
 def tokenize(value: str) -> list[str]:
-    normalized = normalize_text(value)
+    normalized = normalize_text(value).replace("’", "'")
     # Expand common English contractions so the negative marker remains explicit.
     # This is lexical normalization only; it does not judge whether a paraphrase
     # preserves the original meaning.
