@@ -23,7 +23,7 @@ _NUMERIC_DATE = re.compile(
 )
 _NUMBER_WITH_UNIT = re.compile(
     r"(?<![\w])[-+]?\d+(?:[.,]\d+)?\s?(?:"
-    r"km/h|m/s|cm²|m²|mm²|°c|°f|kpa|mpa|pa|kg|mg|cm|mm|km|ml|"
+    r"km/h|m/s|cm2|m2|mm2|°c|°f|kpa|mpa|pa|kg|mg|cm|mm|km|ml|"
     r"mol|hz|khz|mhz|ghz|kj|mj|kw|mw|kv|mv|ma|μm|µm|nm|"
     r"°|%|٪|n|j|w|v|a|g|l|m|s|k"
     r")?",
