@@ -248,3 +248,19 @@ def test_french_non_negation_is_flagged_when_omitted():
         item["type"] == "critical_fact_mismatch" and item["expected"] == "non"
         for item in result["error_categories"]
     )
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "marker"),
+    [
+        ("La cellule ne contient ni eau ni sel.", "La cellule ne contient eau ni sel.", "ni"),
+        ("The cell needs neither oxygen nor light.", "The cell needs neither oxygen light.", "nor"),
+    ],
+)
+def test_correlative_negation_markers_are_critical_when_omitted(reference, transcript, marker):
+    result = compare_transcripts(reference, transcript)
+
+    assert marker in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == marker
+        for item in result["error_categories"]
+    )
