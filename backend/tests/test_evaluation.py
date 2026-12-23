@@ -100,3 +100,33 @@ def test_numeric_or_negation_change_is_never_a_spelling_review():
 
     assert any(item["type"] == "critical_fact_mismatch" for item in result["error_categories"])
     assert result["spelling_review_count"] == 0
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("La température est de 20 °C.", ["la", "température", "est", "de", "20°c"]),
+        ("The speed is 12 km/h.", ["the", "speed", "is", "12km/h"]),
+        ("La surface est 5 cm².", ["la", "surface", "est", "5cm2"]),
+        ("The date is 2026-12-23.", ["the", "date", "is", "2026-12-23"]),
+        ("النسبة ٣٠٪", ["النسبة", "٣٠٪"]),
+    ],
+)
+def test_tokenize_keeps_scientific_values_with_units_and_dates_together(text, expected):
+    assert tokenize(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "expected", "spoken"),
+    [
+        ("La température est 20 °C.", "La température est 30 °C.", "20°c", "30°c"),
+        ("The speed is 10 km/h.", "The speed is 12 km/h.", "10km/h", "12km/h"),
+        ("La surface est 5 cm².", "La surface est 6 cm².", "5cm2", "6cm2"),
+        ("The date is 2026-12-23.", "The date is 2026-12-24.", "2026-12-23", "2026-12-24"),
+    ],
+)
+def test_changed_scientific_value_is_one_critical_difference(reference, transcript, expected, spoken):
+    result = compare_transcripts(reference, transcript)
+    assert {"expected": expected, "spoken": spoken} in result["different"]
+    assert any(item["type"] == "critical_fact_mismatch" for item in result["error_categories"])
+    assert result["error_summary"]["critical"] >= 1
