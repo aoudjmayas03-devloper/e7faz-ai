@@ -48,6 +48,12 @@ def test_extracts_common_contracted_and_inflected_negations(text, language, expe
     assert expected.issubset(extract_critical_markers(text, language))
 
 
+def test_english_cannot_and_cant_share_the_same_negation_marker():
+    contracted = semantic.extract_critical_marker_counts("Plants can't need water.", "en")
+    expanded = semantic.extract_critical_marker_counts("Plants cannot need water.", "en")
+    assert contracted == expanded
+
+
 def test_unsupported_language_is_rejected():
     with pytest.raises(ValueError):
         extract_critical_markers("Hello", "es")
