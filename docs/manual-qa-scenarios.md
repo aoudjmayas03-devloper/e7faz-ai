@@ -138,3 +138,17 @@ inspect the recorded Blob MIME type and confirm it maps to an accepted API type.
 Expected: supported MIME aliases reach the transcription adapter with the
 correct temporary-file suffix; unsupported MIME types are rejected before
 model inference.
+
+
+## Scenario 11 — Rejected upload cleanup
+
+1. Submit an unsupported audio content type and confirm the API returns HTTP 415.
+2. Submit an audio file above the 20 MB limit and confirm HTTP 413.
+3. Submit an unsupported image content type and confirm HTTP 415.
+4. Submit an image above the 5 MB limit and confirm HTTP 413.
+5. Submit an unsupported language and confirm HTTP 422.
+
+Expected: upload streams are closed on both successful reads and validation
+failures. Automated backend tests verify cleanup for rejected audio and image
+uploads; this does not replace infrastructure-level request-size limits at the
+hosting provider or reverse proxy.
