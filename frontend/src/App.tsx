@@ -129,6 +129,10 @@ export default function App() {
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("unsupported");
       activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        activeStream.getTracks().forEach(track => track.stop());
+        return;
+      }
       const stream = activeStream;
       const preferred = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
@@ -156,6 +160,8 @@ export default function App() {
     } catch {
       activeStream?.getTracks().forEach(track => track.stop());
       chunksRef.current = [];
+      recorderRef.current = null;
+      if (!mountedRef.current) return;
       setRecording(false); setStatus(t.micError);
     }
   }
@@ -163,7 +169,16 @@ export default function App() {
   function stopRecording() {
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
-      try { recorder.stop(); } catch { setStatus(t.micError); }
+      try {
+        recorder.stop();
+      } catch {
+        recorder.stream.getTracks().forEach(track => track.stop());
+        recorderRef.current = null;
+        chunksRef.current = [];
+        setAudioBlob(null);
+        setRecording(false);
+        setStatus(t.micError);
+      }
     }
   }
 
