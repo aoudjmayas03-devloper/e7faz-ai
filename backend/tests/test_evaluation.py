@@ -224,3 +224,16 @@ def test_french_elided_negation_is_preserved_before_unlisted_verb_forms(referenc
 
 def test_french_nimporte_expression_is_not_misread_as_negation():
     assert "ne" not in tokenize("N'importe quelle cellule peut être observée.")
+
+def test_arabic_ma_negation_is_flagged_when_omitted():
+    result = compare_transcripts(
+        "ما تحتاج الخلية إلى الضوء",
+        "تحتاج الخلية إلى الضوء",
+    )
+
+    assert "ما" in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == "ما"
+        for item in result["error_categories"]
+    )
+
