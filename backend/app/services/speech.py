@@ -1,6 +1,7 @@
 """Optional faster-whisper adapter for temporary audio transcription."""
 from __future__ import annotations
 
+import math
 import os
 import tempfile
 from functools import lru_cache
@@ -39,11 +40,21 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
             beam_size=3,
         )
         parts = [segment.text.strip() for segment in segments if segment.text.strip()]
+        try:
+            duration = float(info.duration)
+            safe_duration = round(duration, 2) if duration >= 0 and math.isfinite(duration) else None
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            safe_duration = None
+
+        detected_language = getattr(info, "language", None)
+        if detected_language not in {"ar", "fr", "en"}:
+            detected_language = None
+
         return {
             "text": " ".join(parts),
             "language": language,
-            "detected_language": info.language,
-            "duration_seconds": round(float(info.duration), 2),
+            "detected_language": detected_language,
+            "duration_seconds": safe_duration,
             "model": os.getenv("E7FAZ_WHISPER_MODEL", "base"),
         }
     finally:
