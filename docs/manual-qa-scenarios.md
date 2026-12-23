@@ -1,0 +1,98 @@
+# E7FAZ manual QA scenarios
+
+These scenarios are a release-check guide for a real browser and real microphone.
+They are not evidence that OCR or speech models have already been benchmarked.
+Run them only after configuring the optional OCR and speech dependencies and
+setting the frontend API URL and backend CORS origins for the test environment.
+
+## Test preparation
+
+- Use a private test environment and lesson text that contains no personal data.
+- Prepare one clear printed lesson image per language (Arabic, French, English).
+- Prepare a short reference paragraph and a matching spoken recitation for each language.
+- Prepare a second recording that omits or changes one important negation.
+- Confirm that the OCR and speech model weights are installed and available.
+- Keep the browser network panel open to inspect API status codes and payloads.
+
+## Scenario 1 — Printed lesson upload and OCR review
+
+1. Select Arabic, French, or English.
+2. Upload one supported image containing printed text.
+3. Confirm the OCR request is sent to `POST /api/v1/ocr/extract`.
+4. Check that extracted text appears in the editable reference field.
+5. Correct any OCR mistakes manually before starting recitation.
+6. Change the selected language and confirm stale OCR/practice results are cleared.
+7. Repeat with the other two languages.
+
+Expected: one image is processed per request; the extracted text remains editable.
+OCR confidence is a signal for review, not a guarantee of correctness.
+
+## Scenario 2 — Matching recitation
+
+1. Use a reviewed reference paragraph.
+2. Record a short recitation in the selected language.
+3. Stop the recording and submit it for transcription.
+4. Confirm the transcript is shown and can be edited.
+5. Run the literal comparison.
+6. Confirm a close match has a high literal token-match rate and no unexpected critical errors.
+
+Expected: the displayed percentage is explicitly a literal token-match rate, not
+a score of understanding or factual correctness.
+
+## Scenario 3 — Critical negation changes
+
+Run one case per language:
+
+- Arabic: reference `النبات لا يحتاج الماء`; spoken version `النبات يحتاج الماء`.
+- French: reference `La cellule n'est pas active`; spoken version `La cellule est pas active`.
+- English: reference `Plants don't need water`; spoken version `Plants do need water`.
+
+Expected: the omitted negative marker is reported as a critical fact mismatch,
+not as a spelling suggestion. A human must verify the intended meaning.
+
+## Scenario 4 — Critical values and scientific terms
+
+1. Compare a reference containing a date, number, or unit with a transcript where that value changes.
+2. Compare a reference containing a scientific term with a different scientific term in the transcript.
+3. Inspect the error categories and the manual-review notice.
+
+Expected: changed values and units are treated as critical mismatches. Different
+scientific terms are flagged for review and are not silently accepted as synonyms.
+
+## Scenario 5 — Semantic advisory
+
+1. Submit a reference and a paraphrased transcript to the semantic-check endpoint.
+2. Inspect the advisory and critical-marker results.
+3. Confirm the response does not claim that semantic similarity proves correctness.
+
+Expected: semantic similarity remains advisory and `is_correct` remains
+undetermined; manual review is required.
+
+## Scenario 6 — Unavailable optional engines
+
+1. In a controlled test environment, make the OCR engine unavailable and submit an image.
+2. Repeat for speech transcription with the speech engine unavailable.
+
+Expected: the API returns a clear service-unavailable response (503); the frontend
+shows a localized explanation instead of silently presenting a successful result.
+
+## Scenario 7 — Privacy and cleanup
+
+1. Record a short test recitation and discard it before transcription.
+2. Inspect the browser network panel and backend logs; ensure lesson text and audio
+   are not written to persistent application storage or printed in logs.
+3. Confirm API responses carry no-store cache headers.
+4. Repeat a successful practice and verify the product does not retain the audio
+   as a saved recording.
+
+Expected: audio is handled temporarily for processing and is not saved by default.
+Do not use real student data during QA.
+
+## Recording results
+
+For each scenario, record: date, app commit, browser/device, language, result,
+API status, observed error, and whether the test used a real model or a mock.
+Do not record student names, lesson content, recordings, or other personal data.
+
+A passing CI suite validates code-level tests and builds only. It does not replace
+these real-model, real-browser, accessibility, privacy, or deployment checks.
