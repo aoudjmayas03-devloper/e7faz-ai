@@ -62,6 +62,8 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
 
     if not expected:
         raise ValueError("Reference text must contain at least one word.")
+    if not spoken:
+        raise ValueError("Transcript must contain at least one word.")
 
     matcher = SequenceMatcher(a=expected, b=spoken, autojunk=False)
     matched: list[str] = []
