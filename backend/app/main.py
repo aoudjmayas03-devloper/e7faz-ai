@@ -17,11 +17,22 @@ app = FastAPI(
 # Configure the deployed frontend origin(s) with a comma-separated environment variable.
 # Local development origins are used only when no production value is provided.
 _default_origins = "http://localhost:5173,http://127.0.0.1:5173"
-cors_origins = [
-    origin.strip()
-    for origin in os.getenv("E7FAZ_CORS_ORIGINS", _default_origins).split(",")
-    if origin.strip()
-]
+
+
+def resolve_cors_origins(configured: str | None) -> list[str]:
+    """Resolve exact browser origins and reject unsafe wildcard configuration."""
+    raw_origins = configured if configured is not None else _default_origins
+    origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    if "*" in origins:
+        raise ValueError(
+            "Wildcard CORS is disabled. Configure the exact trusted frontend origin(s)."
+        )
+    if not origins:
+        raise ValueError("At least one exact CORS origin must be configured.")
+    return origins
+
+
+cors_origins = resolve_cors_origins(os.getenv("E7FAZ_CORS_ORIGINS"))
 
 app.add_middleware(
     CORSMiddleware,
