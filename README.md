@@ -14,7 +14,7 @@ E7FAZ helps students practise recalling lessons. A student uploads images of pri
 - Editable OCR result text area.
 - Editable speech transcript with a re-evaluation action, so learners can correct recognition mistakes without recording again.
 - Explainable semantic review recommendations: critical-fact review, possible paraphrase, wording review, or low similarity.
-- Semantic safeguards compare selected negation, number, and unit markers; every semantic result remains advisory and requires human review.
+- Semantic safeguards compare selected negation, number, date, unit, and a small multilingual school-science vocabulary; every semantic result remains advisory and requires human review.
 - Basic health endpoint at `/health`.
 
 OCR is not ready until PaddleOCR and a compatible PaddlePaddle runtime are installed and tested in the target environment.
@@ -109,7 +109,7 @@ A paraphrase may be correct even when its wording differs. Semantic similarity a
 
 ### Practice evaluation baseline
 
-The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, inserted words, and a preliminary severity breakdown (critical facts, omissions, terminology changes, and extra words). Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity, identifies selected numeric/unit/negation differences, and returns an explainable review recommendation (possible paraphrase, wording review, low similarity, or critical-fact review). It never decides correctness, and all results require human review.
+The first evaluator normalizes Unicode, removes Arabic vowel marks, aligns tokens, and reports matched words, omissions, substitutions, inserted words, and a preliminary severity breakdown (critical facts, omissions, terminology changes, and extra words). Its score is a **preliminary literal-alignment score**, not a final measure of understanding. It can flag valid synonyms or paraphrases, so the result includes a warning. Speech transcription is available through an optional faster-whisper dependency. An optional multilingual semantic endpoint is also available; it reports similarity, identifies selected numeric/date/unit/negation/scientific-term differences, and returns an explainable review recommendation (possible paraphrase, wording review, low similarity, or critical-fact review). It never decides correctness, and all results require human review.
 
 ### Run backend tests
 
@@ -130,4 +130,4 @@ Install with `python -m pip install -r backend/requirements-speech.txt`. The fir
 
 Browser recording requires microphone permission and HTTPS or localhost. Audio is uploaded temporarily, written to a server temporary file, and deleted after processing. The MVP does not save recordings or transcripts as history.
 
-The displayed score remains lexical and preliminary. The optional semantic endpoint uses `paraphrase-multilingual-MiniLM-L12-v2` and must be installed separately with `python -m pip install -r backend/requirements-semantic.txt`. It is advisory only: it does not decide correctness. Basic numeric/unit/negation marker checks are safeguards, not complete fact verification. The semantic model download requires internet access and sufficient disk, RAM, and CPU.
+The displayed score remains lexical and preliminary. The optional semantic endpoint uses `paraphrase-multilingual-MiniLM-L12-v2` and must be installed separately with `python -m pip install -r backend/requirements-semantic.txt`. It is advisory only: it does not decide correctness. Numeric/date/unit/negation checks and the small science-term lexicon are safeguards, not complete fact verification; unknown terms, synonyms, and context-dependent meanings still need human review. The semantic model download requires internet access and sufficient disk, RAM, and CPU.
