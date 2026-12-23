@@ -184,6 +184,8 @@ def test_english_contracted_negation_remains_critical(reference, transcript):
         ("لم تمتص الخلايا الماء", "تمتص الخلايا الماء", "لم"),
         ("لن تنمو البذرة", "تنمو البذرة", "لن"),
         ("هذا الكائن ليس نباتا", "هذا الكائن نباتا", "ليس"),
+        ("هذه الخلية ليست نشطة", "هذه الخلية نشطة", "ليست"),
+        ("لست بحاجة إلى الضوء", "بحاجة إلى الضوء", "لست"),
     ],
 )
 def test_arabic_negation_remains_critical_when_omitted(reference, transcript, marker):
