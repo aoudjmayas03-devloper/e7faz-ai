@@ -179,3 +179,27 @@ def test_ocr_endpoint_rejects_images_with_too_many_pixels(monkeypatch):
 
     assert response.status_code == 413
     assert "dimensions" in response.json()["detail"]
+
+
+def test_ocr_endpoint_accepts_mime_parameters(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    monkeypatch.setattr(
+        ocr_api,
+        "extract_text",
+        lambda image_bytes, language: {
+            "text": "Test",
+            "lines": ["Test"],
+            "confidence": 0.9,
+            "line_count": 1,
+            "language": language,
+        },
+    )
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={"file": ("lesson.png", _png_bytes(), "image/png; charset=binary")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["result"]["text"] == "Test"
