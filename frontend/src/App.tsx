@@ -237,7 +237,7 @@ export default function App() {
         </section>
         <section className="panel">
           <h2>{t.result}</h2>
-          <textarea disabled={busy} value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
+          <textarea disabled={busy || recording} value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
           {ocrConfidence !== null && <p className="ocr-confidence" role="status">
             {language === "ar" ? "مؤشر ثقة محرك OCR: " : language === "fr" ? "Indice de confiance OCR : " : "OCR engine confidence: "}
             <strong>{Math.round(ocrConfidence * 100)}%</strong>
@@ -249,7 +249,7 @@ export default function App() {
           <h2>{t.practice}</h2>
           <div className="record-controls">
             {!recording
-              ? <button type="button" className="secondary-button" disabled={busy} onClick={startRecording}>{t.start}</button>
+              ? <button type="button" className="secondary-button" disabled={busy || !text.trim()} onClick={startRecording}>{t.start}</button>
               : <button type="button" className="stop-button" onClick={stopRecording}>{t.stop}</button>}
             {recording && <span className="recording-indicator" role="status">{t.recording}</span>}
             {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
