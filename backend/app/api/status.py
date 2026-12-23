@@ -4,7 +4,6 @@ This endpoint checks whether optional Python packages are discoverable. It does
 not load models, download weights, or claim that inference is ready.
 """
 from importlib.util import find_spec
-from shutil import which
 
 from fastapi import APIRouter
 
