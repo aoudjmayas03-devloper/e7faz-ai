@@ -66,3 +66,9 @@ def test_changed_negation_or_number_requires_manual_review(
 def test_empty_transcript_is_rejected():
     with pytest.raises(ValueError):
         assess_semantic_similarity("Reference text", " ", "en")
+
+
+def test_arabic_and_western_digits_are_equivalent_for_numeric_markers():
+    arabic = extract_critical_markers("النسبة ٣٠٪ والحرارة ٢٠ °C", "ar")
+    western = extract_critical_markers("النسبة 30% والحرارة 20 °C", "ar")
+    assert arabic == western
