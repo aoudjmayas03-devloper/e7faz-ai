@@ -109,3 +109,79 @@ def test_speech_endpoint_closes_upload_after_oversize_rejection():
 
     assert error.value.status_code == 413
     assert upload.file.closed
+
+
+def test_speech_endpoint_closes_upload_after_invalid_language():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.speech import transcribe
+
+    upload = UploadFile(
+        filename="recording.webm",
+        file=BytesIO(b"sample-audio"),
+        headers={"content-type": "audio/webm"},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(transcribe(file=upload, language="es"))
+
+    assert error.value.status_code == 422
+    assert upload.file.closed
+
+
+def test_speech_endpoint_closes_empty_upload():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.speech import transcribe
+
+    upload = UploadFile(
+        filename="empty.webm",
+        file=BytesIO(b""),
+        headers={"content-type": "audio/webm"},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(transcribe(file=upload, language="en"))
+
+    assert error.value.status_code == 400
+    assert upload.file.closed
+
+
+def test_speech_endpoint_closes_upload_after_success(monkeypatch):
+    import asyncio
+    from io import BytesIO
+
+    from starlette.datastructures import UploadFile
+
+    import backend.app.api.speech as speech_api
+
+    monkeypatch.setattr(
+        speech_api,
+        "transcribe_audio",
+        lambda audio, language, suffix: {
+            "text": "Recognized words",
+            "language": language,
+            "detected_language": language,
+            "duration_seconds": 1.0,
+            "model": "test",
+        },
+    )
+    upload = UploadFile(
+        filename="recording.webm",
+        file=BytesIO(b"sample-audio"),
+        headers={"content-type": "audio/webm"},
+    )
+
+    result = asyncio.run(speech_api.transcribe(file=upload, language="en"))
+
+    assert result["ok"] is True
+    assert result["result"]["text"] == "Recognized words"
+    assert upload.file.closed
