@@ -6,7 +6,6 @@ from importlib import metadata
 from importlib.util import find_spec
 import json
 import platform
-from shutil import which
 
 
 PACKAGES = {
