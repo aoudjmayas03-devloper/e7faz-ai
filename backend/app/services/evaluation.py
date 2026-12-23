@@ -12,7 +12,14 @@ from typing import Any
 
 
 _ARABIC_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670]")
-_TOKEN_PATTERN = re.compile(r"[^\w]+", flags=re.UNICODE)
+_TOKEN_PATTERN = re.compile(
+    r"(?<!\\w)(?:\\d{1,4}[-/]\\d{1,2}(?:[-/]\\d{1,4})?"
+    r"|[-+]?\\d+(?:[.,]\\d+)?\\s?(?:km/h|m/s|cm2|m2|mm2|°\\s?[cf]|"
+    r"kpa|mpa|pa|kg|mg|cm|mm|km|ml|mol|hz|khz|mhz|ghz|kj|mj|"
+    r"kw|mw|kv|mv|ma|μm|µm|nm|%|٪|°|n|j|w|v|a|g|l|m|s|k))"
+    r"|[\\w]+",
+    flags=re.UNICODE | re.IGNORECASE,
+)
 _NEGATION_MARKERS = {
     "لا", "لم", "لن", "ليس", "ليست", "غير", "بدون",
     "ne", "pas", "jamais", "aucun", "aucune", "sans",
@@ -32,7 +39,7 @@ def normalize_text(value: str) -> str:
 
 def tokenize(value: str) -> list[str]:
     normalized = normalize_text(value)
-    return [token for token in _TOKEN_PATTERN.split(normalized) if token]
+    return [token.strip() for token in _TOKEN_PATTERN.findall(normalized) if token.strip()]
 
 
 def _is_critical_token(token: str) -> bool:
