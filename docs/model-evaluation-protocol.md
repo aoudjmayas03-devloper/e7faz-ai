@@ -75,7 +75,29 @@ For each model/version, publish:
 
 Do not publish a single overall accuracy figure without the per-language breakdown and sample counts.
 
-## 7. Release gate
+## 7. Reproducible metrics script
+
+The repository includes `backend/scripts/evaluate_dataset.py` to calculate aggregate CER, WER, failure counts, and selected critical-marker mismatch counts without printing lesson text.
+
+Prepare a **private, anonymous** CSV with these columns:
+
+```csv
+sample_id,task,language,reference,prediction
+ocr-fr-001,printed_ocr,fr,"La cellule contient 20 °C.","La cellule contient 20 °C."
+asr-en-001,recitation_asr,en,"Plants do not need 5 kg.","Plants need 6 kg."
+```
+
+Allowed tasks: `printed_ocr` and `recitation_asr`. Allowed languages: `ar`, `fr`, and `en`.
+
+Run from the repository root:
+
+```powershell
+python -m backend.scripts.evaluate_dataset .\\private-evaluation.csv --output .\\private-report.json
+```
+
+The report is grouped separately by task and language. CER uses NFC Unicode text with collapsed whitespace while preserving case, punctuation, and diacritics; WER uses whitespace-separated words. Selected critical-marker mismatch counts are a review aid, not a complete factual verification system. Keep the CSV and report private; do not commit lesson text, transcripts, or recordings.
+
+## 8. Release gate
 
 Do not label OCR or speech recognition as production-ready until:
 - the holdout set has been evaluated,
