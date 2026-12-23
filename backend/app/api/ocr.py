@@ -30,6 +30,7 @@ async def extract_image_text(
         )
 
     content = await file.read(MAX_IMAGE_BYTES + 1)
+    await file.close()
     if not content:
         raise HTTPException(status_code=400, detail="The uploaded image is empty.")
     if len(content) > MAX_IMAGE_BYTES:
