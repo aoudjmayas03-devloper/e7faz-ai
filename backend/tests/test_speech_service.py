@@ -267,3 +267,24 @@ def test_transcribe_audio_preserves_inference_error_if_cleanup_also_fails(monkey
     monkeypatch.undo()
     original_unlink(observed["path"])
 
+
+
+def test_load_model_normalizes_runtime_initialization_errors(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    def fail_initialization(*_args, **_kwargs):
+        raise OSError("private model cache path")
+
+    monkeypatch.setitem(
+        sys.modules,
+        "faster_whisper",
+        SimpleNamespace(WhisperModel=fail_initialization),
+    )
+    speech._load_model.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="Speech model could not be initialized") as error:
+            speech._load_model()
+        assert "private model cache path" not in str(error.value)
+    finally:
+        speech._load_model.cache_clear()
