@@ -185,3 +185,42 @@ def test_speech_endpoint_closes_upload_after_success(monkeypatch):
     assert result["ok"] is True
     assert result["result"]["text"] == "Recognized words"
     assert upload.file.closed
+
+def test_speech_endpoint_hides_raw_inference_exception(monkeypatch):
+    import backend.app.api.speech as speech_api
+
+    def fail_transcription(*_args):
+        raise ValueError("private decoder details and local path")
+
+    monkeypatch.setattr(speech_api, "transcribe_audio", fail_transcription)
+    response = TestClient(app).post(
+        "/api/v1/speech/transcribe",
+        data={"language": "en"},
+        files={"file": ("recording.webm", b"sample-audio", "audio/webm")},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Could not decode or transcribe this audio."
+    assert "private decoder details" not in response.text
+    assert "local path" not in response.text
+
+
+def test_speech_endpoint_returns_service_unavailable_for_missing_model(monkeypatch):
+    import backend.app.api.speech as speech_api
+
+    monkeypatch.setattr(
+        speech_api,
+        "transcribe_audio",
+        lambda *_args: (_ for _ in ()).throw(
+            RuntimeError("Speech recognition is not installed.")
+        ),
+    )
+    response = TestClient(app).post(
+        "/api/v1/speech/transcribe",
+        data={"language": "en"},
+        files={"file": ("recording.webm", b"sample-audio", "audio/webm")},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Speech recognition is not installed."
+
