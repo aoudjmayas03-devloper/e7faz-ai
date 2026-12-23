@@ -7,6 +7,7 @@ from backend.app.services.ocr import OCRUnavailableError, extract_text
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR"])
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 MIME_FORMATS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 LANGUAGE_MAP = {"ar": "ar", "fr": "fr", "en": "en"}
@@ -19,7 +20,7 @@ def _validate_image(content: bytes, expected_format: str) -> None:
     try:
         with Image.open(BytesIO(content)) as image:
             image_format = image.format
-            if image.width * image.height > 25_000_000:
+            if image.width * image.height > MAX_IMAGE_PIXELS:
                 raise HTTPException(status_code=413, detail="Image dimensions are too large.")
             image.verify()
         if image_format not in ALLOWED_FORMATS or image_format != expected_format:
