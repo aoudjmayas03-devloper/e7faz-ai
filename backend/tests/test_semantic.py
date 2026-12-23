@@ -404,3 +404,17 @@ def test_number_followed_by_ordinary_word_is_not_misread_as_a_unit(
     markers = semantic.extract_critical_marker_counts(text, language)
     assert plain_number in markers
     assert not any(marker.endswith(("m", "s", "p")) and marker[:-1].isdigit() for marker in markers)
+
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "concept"),
+    [
+        ("La membrane plasmique protège la cellule.", "fr", "term:membrane"),
+        ("The plasma membrane surrounds the cell.", "en", "term:membrane"),
+        ("الغشاء البلازمي يحمي الخلية", "ar", "term:membrane"),
+    ],
+)
+def test_overlapping_science_aliases_are_counted_once_per_mention(text, language, concept):
+    markers = semantic.extract_scientific_term_counts(text, language)
+    assert markers[concept] == 1
