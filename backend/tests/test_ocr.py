@@ -533,3 +533,33 @@ def test_extract_text_returns_empty_result_without_confidence(monkeypatch):
         "line_count": 0,
         "language": "ar",
     }
+
+
+def test_extract_text_returns_no_confidence_when_all_scores_are_invalid(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    class InvalidScoreEngine:
+        def predict(self, *, input):
+            return [{
+                "res": {
+                    "rec_texts": ["النبات يحتاج إلى الماء."],
+                    "rec_scores": [float("nan")],
+                }
+            }]
+
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: InvalidScoreEngine())
+
+    result = ocr.extract_text(_png_bytes(), "ar")
+
+    assert result["text"] == "النبات يحتاج إلى الماء."
+    assert result["lines"] == ["النبات يحتاج إلى الماء."]
+    assert result["confidence"] is None
+    assert result["line_count"] == 1
