@@ -28,7 +28,7 @@ def _validate_image(content: bytes, expected_format: str) -> None:
                 status_code=415,
                 detail="Image content does not match its declared file type.",
             )
-    except Image.DecompressionBombError as exc:
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise HTTPException(
             status_code=413, detail="Image dimensions are too large."
         ) from exc
