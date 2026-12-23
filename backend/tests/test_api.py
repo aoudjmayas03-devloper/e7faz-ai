@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.app.main import app
+from backend.app.main import app, resolve_cors_origins
 
 
 client = TestClient(app)
@@ -96,3 +96,31 @@ def test_cors_rejects_unused_http_methods():
     )
 
     assert response.status_code == 400
+
+
+
+def test_cors_origin_resolver_uses_local_defaults_when_unset():
+    origins = resolve_cors_origins(None)
+    assert origins == [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+
+
+def test_cors_origin_resolver_strips_empty_entries():
+    origins = resolve_cors_origins(" https://e7faz.example , , https://admin.example ")
+    assert origins == ["https://e7faz.example", "https://admin.example"]
+
+
+def test_cors_origin_resolver_rejects_wildcard():
+    import pytest
+
+    with pytest.raises(ValueError, match="Wildcard CORS is disabled"):
+        resolve_cors_origins("*")
+
+
+def test_cors_origin_resolver_rejects_empty_configuration():
+    import pytest
+
+    with pytest.raises(ValueError, match="At least one exact CORS origin"):
+        resolve_cors_origins(" ,  ")
