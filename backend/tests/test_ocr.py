@@ -203,3 +203,30 @@ def test_ocr_endpoint_accepts_mime_parameters(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["result"]["text"] == "Test"
+
+
+def test_ocr_engine_classifies_missing_paddle_runtime(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    class PaddleOCRWithoutRuntime:
+        def __init__(self, **kwargs):
+            raise ModuleNotFoundError("paddle runtime missing")
+
+    monkeypatch.setitem(
+        sys.modules,
+        "paddleocr",
+        SimpleNamespace(PaddleOCR=PaddleOCRWithoutRuntime),
+    )
+    ocr._engine.cache_clear()
+    try:
+        try:
+            ocr._engine("en")
+        except ocr.OCRUnavailableError as exc:
+            assert "runtime is not installed" in str(exc)
+        else:
+            raise AssertionError("Expected a missing runtime error")
+    finally:
+        ocr._engine.cache_clear()
