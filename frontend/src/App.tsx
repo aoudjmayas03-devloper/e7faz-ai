@@ -100,7 +100,8 @@ const copy = {
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
-  const [file, setFile] = useState<File | null>(null);\n  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
   const [status, setStatus] = useState("");
@@ -123,6 +124,14 @@ export default function App() {
     document.documentElement.lang = language;
     document.documentElement.dir = rtl ? "rtl" : "ltr";
   }, [language, rtl]);
+
+
+  useEffect(() => {
+    if (!file) { setPreviewUrl(null); return; }
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -340,7 +349,8 @@ export default function App() {
             setFile(selected); setStatus("");
           }} />
           <p className="hint">{t.ready}</p>
-          {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}\n          {previewUrl && <figure className="lesson-preview"><figcaption>{t.previewLabel}</figcaption><img src={previewUrl} alt={t.previewLabel} /></figure>}
+          {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
+          {previewUrl && <figure className="lesson-preview"><figcaption>{t.previewLabel}</figcaption><img src={previewUrl} alt={t.previewLabel} /></figure>}
           <button type="button" disabled={!file || busy} onClick={extractText}>{busy ? t.working : t.extract}</button>
         </section>
         <section className="panel">
