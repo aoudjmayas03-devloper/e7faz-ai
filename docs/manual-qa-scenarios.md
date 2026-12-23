@@ -152,3 +152,16 @@ Expected: upload streams are closed on both successful reads and validation
 failures. Automated backend tests verify cleanup for rejected audio and image
 uploads; this does not replace infrastructure-level request-size limits at the
 hosting provider or reverse proxy.
+
+
+## Scenario 12 — Image content and decompression safety
+
+1. Upload a valid PNG while declaring it as JPEG; expect HTTP 415.
+2. Upload a valid JPEG while declaring it as PNG; expect HTTP 415.
+3. Upload a malformed image payload; expect HTTP 400.
+4. Upload an image exceeding the configured pixel limit; expect HTTP 413.
+5. Confirm the API does not invoke the OCR engine when image validation fails.
+
+Expected: validation uses the decoded image format rather than trusting the
+client-provided MIME type. Pillow decompression-bomb errors are converted to
+a controlled HTTP 413 response. No image should reach OCR before validation.
