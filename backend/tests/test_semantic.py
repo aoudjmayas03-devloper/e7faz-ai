@@ -583,3 +583,34 @@ def test_semantic_api_hides_unexpected_runtime_error_details(monkeypatch):
 )
 def test_semantic_guard_extracts_correlative_and_additional_negation_markers(text, language, expected):
     assert expected.issubset(extract_critical_markers(text, language))
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "language", "marker"),
+    [
+        ("Cette solution est non saturée.", "Cette solution est saturée.", "fr", "non"),
+        (
+            "La cellule ne contient ni eau ni sel.",
+            "La cellule ne contient eau ni sel.",
+            "fr",
+            "ni",
+        ),
+        (
+            "The cell needs neither oxygen nor light.",
+            "The cell needs neither oxygen light.",
+            "en",
+            "nor",
+        ),
+        ("ما تحتاج الخلية إلى الضوء", "تحتاج الخلية إلى الضوء", "ar", "ما"),
+    ],
+)
+def test_new_negation_markers_force_semantic_critical_review(
+    monkeypatch, reference, transcript, language, marker
+):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(reference, transcript, language)
+
+    assert marker in result["missing_critical_markers"]
+    assert result["critical_markers_match"] is False
+    assert result["review_recommendation"] == "critical_fact_review"
+    assert result["requires_manual_review"] is True
+    assert result["is_correct"] is None
