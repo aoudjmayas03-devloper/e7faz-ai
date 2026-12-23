@@ -13,19 +13,37 @@ from typing import Any
 
 _ARABIC_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670]")
 _TOKEN_PATTERN = re.compile(r"[^\w]+", flags=re.UNICODE)
+_NEGATION_MARKERS = {
+    "لا", "لم", "لن", "ليس", "ليست", "غير", "بدون",
+    "ne", "pas", "jamais", "aucun", "aucune", "sans",
+    "no", "not", "never", "none", "without", "neither",
+}
+_UNIT_MARKERS = {
+    "%", "٪", "°c", "kg", "mg", "g", "km", "cm", "mm", "ml", "l", "m", "s",
+}
 
 
 def normalize_text(value: str) -> str:
     """Normalize Unicode and remove Arabic vowel marks for fairer alignment."""
     value = unicodedata.normalize("NFKC", value).casefold()
     value = _ARABIC_DIACRITICS.sub("", value)
-    value = value.replace("ـ", "")
-    return value
+    return value.replace("ـ", "")
 
 
 def tokenize(value: str) -> list[str]:
     normalized = normalize_text(value)
     return [token for token in _TOKEN_PATTERN.split(normalized) if token]
+
+
+def _is_critical_token(token: str) -> bool:
+    """Conservatively identify negations, numeric values, dates, and units."""
+    compact = token.replace(",", "").replace(".", "")
+    return (
+        token in _NEGATION_MARKERS
+        or any(character.isdigit() for character in token)
+        or token in _UNIT_MARKERS
+        or bool(re.fullmatch(r"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?", compact))
+    )
 
 
 def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
@@ -41,24 +59,78 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
     missing: list[str] = []
     different: list[dict[str, str]] = []
     inserted: list[str] = []
+    error_categories: list[dict[str, str]] = []
 
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
             matched.extend(expected[i1:i2])
         elif tag == "delete":
-            missing.extend(expected[i1:i2])
+            for token in expected[i1:i2]:
+                missing.append(token)
+                critical = _is_critical_token(token)
+                error_categories.append({
+                    "type": "critical_fact_mismatch" if critical else "omission",
+                    "severity": "critical" if critical else "major",
+                    "expected": token,
+                    "spoken": "",
+                    "explanation": (
+                        "A potentially critical fact or negation is missing; verify it against the lesson."
+                        if critical else "A word from the reference was omitted."
+                    ),
+                })
         elif tag == "insert":
-            inserted.extend(spoken[j1:j2])
+            for token in spoken[j1:j2]:
+                inserted.append(token)
+                critical = _is_critical_token(token)
+                error_categories.append({
+                    "type": "unexpected_critical_fact" if critical else "extra_words",
+                    "severity": "critical" if critical else "minor",
+                    "expected": "",
+                    "spoken": token,
+                    "explanation": (
+                        "An unexpected number, unit, date, or negation was spoken; verify it."
+                        if critical else "An extra word was spoken."
+                    ),
+                })
         elif tag == "replace":
             expected_part = expected[i1:i2]
             spoken_part = spoken[j1:j2]
             paired = min(len(expected_part), len(spoken_part))
-            different.extend(
-                {"expected": expected_part[index], "spoken": spoken_part[index]}
-                for index in range(paired)
-            )
-            missing.extend(expected_part[paired:])
-            inserted.extend(spoken_part[paired:])
+            for index in range(paired):
+                expected_token = expected_part[index]
+                spoken_token = spoken_part[index]
+                different.append({"expected": expected_token, "spoken": spoken_token})
+                critical = _is_critical_token(expected_token) or _is_critical_token(spoken_token)
+                error_categories.append({
+                    "type": "critical_fact_mismatch" if critical else "terminology_change",
+                    "severity": "critical" if critical else "review",
+                    "expected": expected_token,
+                    "spoken": spoken_token,
+                    "explanation": (
+                        "A number, unit, date, or negation may have changed; manual verification is required."
+                        if critical else "The wording differs; check whether the meaning is still equivalent."
+                    ),
+                })
+            for token in expected_part[paired:]:
+                missing.append(token)
+                critical = _is_critical_token(token)
+                error_categories.append({
+                    "type": "critical_fact_mismatch" if critical else "omission",
+                    "severity": "critical" if critical else "major",
+                    "expected": token,
+                    "spoken": "",
+                    "explanation": "A reference token is missing; verify the lesson.",
+                })
+            for token in spoken_part[paired:]:
+                inserted.append(token)
+                critical = _is_critical_token(token)
+                error_categories.append({
+                    "type": "unexpected_critical_fact" if critical else "extra_words",
+                    "severity": "critical" if critical else "minor",
+                    "expected": "",
+                    "spoken": token,
+                    "explanation": "An extra spoken token needs review.",
+                })
 
     correct_count = len(matched)
     score = round((correct_count / len(expected)) * 100, 1)
@@ -70,6 +142,13 @@ def compare_transcripts(reference: str, transcript: str) -> dict[str, Any]:
         "missing": missing,
         "different": different,
         "inserted": inserted,
+        "error_categories": error_categories,
+        "error_summary": {
+            "critical": sum(item["severity"] == "critical" for item in error_categories),
+            "major": sum(item["severity"] == "major" for item in error_categories),
+            "review": sum(item["severity"] == "review" for item in error_categories),
+            "minor": sum(item["severity"] == "minor" for item in error_categories),
+        },
         "method": "normalized_token_alignment",
         "notice": (
             "Preliminary literal comparison only. Synonyms and valid paraphrases "
