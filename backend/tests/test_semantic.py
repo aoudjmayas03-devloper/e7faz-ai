@@ -33,6 +33,20 @@ def test_extracts_negation_and_numeric_markers(text, language, expected):
     assert expected.issubset(extract_critical_markers(text, language))
 
 
+@pytest.mark.parametrize(
+    ("text", "language", "expected"),
+    [
+        ("Plants don't need water.", "en", {"not"}),
+        ("The result isn't correct.", "en", {"not"}),
+        ("La plante n'est pas verte.", "fr", {"ne", "pas"}),
+        ("La cellule n’a aucun noyau.", "fr", {"ne", "aucun"}),
+        ("النباتات ليسوا بحاجة إلى الماء", "ar", {"ليسوا"}),
+    ],
+)
+def test_extracts_common_contracted_and_inflected_negations(text, language, expected):
+    assert expected.issubset(extract_critical_markers(text, language))
+
+
 def test_unsupported_language_is_rejected():
     with pytest.raises(ValueError):
         extract_critical_markers("Hello", "es")
