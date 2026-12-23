@@ -14,9 +14,9 @@ from backend.app.services.evaluation import normalize_text, tokenize
 
 
 _NEGATIONS = {
-    "ar": {"لا", "لم", "لن", "ليس", "ليست", "ليسا", "ليسوا", "لست", "لسنا", "لستم", "غير", "بدون"},
-    "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans"},
-    "en": {"no", "not", "never", "none", "without", "neither"},
+    "ar": {"لا", "لم", "لن", "ليس", "ليست", "ليسا", "ليسوا", "ما", "لست", "لسنا", "لستم", "غير", "بدون"},
+    "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans", "non", "ni"},
+    "en": {"no", "not", "never", "none", "without", "neither", "nor"},
 }
 _CONTRACTION_NEGATIONS = {
     "fr": re.compile(r"\bn['’](?:est|sont|a|ont|avait|avaient|étais|était|étaient)\b"),
