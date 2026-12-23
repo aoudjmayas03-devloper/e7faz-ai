@@ -54,7 +54,7 @@ def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
             continue
         if any(match.start() < end and match.end() > start for start, end in date_spans):
             continue
-        markers[re.sub(r"\\s+", "", match.group(0)).casefold()] += 1
+        markers[re.sub(r"\s+", "", match.group(0)).casefold()] += 1
     return markers
 
 
