@@ -130,3 +130,9 @@ def test_changed_scientific_value_is_one_critical_difference(reference, transcri
     assert {"expected": expected, "spoken": spoken} in result["different"]
     assert any(item["type"] == "critical_fact_mismatch" for item in result["error_categories"])
     assert result["error_summary"]["critical"] >= 1
+
+
+def test_numeric_tokenizer_does_not_absorb_the_start_of_an_ordinary_word():
+    assert tokenize("The lesson lasts 20 minutes and 20 paragraphs.") == [
+        "the", "lesson", "lasts", "20", "minutes", "and", "20", "paragraphs"
+    ]
