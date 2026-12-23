@@ -51,3 +51,18 @@ def test_unexpected_extra_word_is_reported():
 def test_empty_reference_is_rejected():
     with pytest.raises(ValueError):
         compare_transcripts("   ", "some words")
+
+
+def test_score_is_explicitly_a_literal_match_rate_not_correctness():
+    result = compare_transcripts("La cellule contient un noyau", "La cellule contient un cytoplasme")
+
+    assert result["score_type"] == "literal_token_match_rate"
+    assert result["requires_manual_review"] is True
+    assert "not a measure of understanding" in result["score_explanation"]
+
+
+def test_exact_match_does_not_require_terminology_review():
+    result = compare_transcripts("Plants need water", "Plants need water")
+
+    assert result["score"] == 100.0
+    assert result["requires_manual_review"] is False
