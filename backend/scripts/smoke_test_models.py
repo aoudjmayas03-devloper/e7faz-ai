@@ -68,8 +68,23 @@ def main() -> int:
 
     if not args.file.is_file():
         parser.error("Input file does not exist.")
-    if args.file.stat().st_size == 0:
+    size = args.file.stat().st_size
+    if size == 0:
         parser.error("Input file is empty.")
+
+    allowed_suffixes = (
+        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+        if args.engine == "ocr"
+        else {".webm", ".ogg", ".wav", ".mp3", ".m4a", ".mp4"}
+    )
+    if args.file.suffix.lower() not in allowed_suffixes:
+        parser.error("Input file extension is not supported for this engine.")
+
+    max_bytes = 5 * 1024 * 1024 if args.engine == "ocr" else 20 * 1024 * 1024
+    if size > max_bytes:
+        parser.error(
+            f"Input file exceeds the {max_bytes // (1024 * 1024)} MB limit."
+        )
 
     try:
         report = (
