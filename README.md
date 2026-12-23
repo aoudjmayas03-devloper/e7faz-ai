@@ -131,3 +131,6 @@ Install with `python -m pip install -r backend/requirements-speech.txt`. The fir
 Browser recording requires microphone permission and HTTPS or localhost. Audio is uploaded temporarily, written to a server temporary file, and deleted after processing. The MVP does not save recordings or transcripts as history.
 
 The displayed score remains lexical and preliminary. The optional semantic endpoint uses `paraphrase-multilingual-MiniLM-L12-v2` and must be installed separately with `python -m pip install -r backend/requirements-semantic.txt`. It is advisory only: it does not decide correctness. Numeric/date/unit/negation checks and the small science-term lexicon are safeguards, not complete fact verification; unknown terms, synonyms, and context-dependent meanings still need human review. The semantic model download requires internet access and sufficient disk, RAM, and CPU.
+
+
+**Scoring note:** The literal comparison percentage is an exact normalized-token match rate, not a correctness or understanding grade; changed wording and critical facts require review.
