@@ -547,3 +547,28 @@ def test_zero_length_semantic_embeddings_fail_safely(monkeypatch, embeddings):
         assess_semantic_similarity(
             "Plants absorb water.", "Plants take in water.", "en"
         )
+
+def test_semantic_api_hides_unexpected_runtime_error_details(monkeypatch):
+    import backend.app.api.semantic as semantic_api
+
+    monkeypatch.setattr(
+        semantic_api,
+        "assess_semantic_similarity",
+        lambda *_args: (_ for _ in ()).throw(
+            RuntimeError("private embedding trace and /home/student/model-cache")
+        ),
+    )
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Reference text",
+            "transcript": "Spoken text",
+            "language": "en",
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Semantic model is unavailable or failed during inference."
+    assert "private embedding trace" not in response.text
+    assert "/home/student/model-cache" not in response.text
+
