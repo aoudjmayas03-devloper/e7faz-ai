@@ -25,7 +25,6 @@ def test_environment_report_identifies_missing_prerequisites(monkeypatch):
         lambda name: name == "sentence_transformers",
     )
     monkeypatch.setattr(check_model_environment, "_version", lambda name: None)
-    monkeypatch.setattr(check_model_environment, "which", lambda name: None)
 
     report = check_model_environment.inspect_environment()
 
