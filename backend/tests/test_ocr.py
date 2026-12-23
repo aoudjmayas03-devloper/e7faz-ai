@@ -491,3 +491,17 @@ def test_extract_text_passes_rgb_array_to_paddle_engine(monkeypatch):
     assert result["lines"] == ["La cellule", "contient un noyau."]
     assert result["confidence"] == 0.85
     assert result["language"] == "fr"
+
+
+def test_extract_text_ignores_invalid_confidence_values():
+    result = [{
+        "res": {
+            "rec_texts": ["valid", "nan", "too high", "negative", "infinite"],
+            "rec_scores": [0.92, float("nan"), 1.5, -0.2, float("inf")],
+        }
+    }]
+
+    texts, scores = _extract_text(result)
+
+    assert texts == ["valid", "nan", "too high", "negative", "infinite"]
+    assert scores == [0.92]
