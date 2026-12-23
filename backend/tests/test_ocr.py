@@ -663,3 +663,55 @@ def test_extract_text_consumes_lazy_predictions_before_closing_image(monkeypatch
     assert result["text"] == "Image-backed OCR"
     assert state["yielded"] is True
     assert state["closed"] is True
+
+def test_extract_text_consumes_lazy_iterable_predictions_before_closing_image(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from backend.app.services import ocr
+
+    state = {"closed": False, "iterated": False}
+
+    class ConvertedImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            state["closed"] = True
+            return False
+
+    class SourceImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def convert(self, mode):
+            assert mode == "RGB"
+            return ConvertedImage()
+
+    class LazyIterable:
+        def __iter__(self):
+            assert state["closed"] is False
+            state["iterated"] = True
+            yield {"res": {"rec_texts": ["Iterable OCR"], "rec_scores": [0.96]}}
+
+    class LazyIterableEngine:
+        def predict(self, *, input):
+            return LazyIterable()
+
+    monkeypatch.setattr(ocr.Image, "open", lambda *_args, **_kwargs: SourceImage())
+    monkeypatch.setitem(
+        sys.modules,
+        "numpy",
+        SimpleNamespace(asarray=lambda image: "rgb-array"),
+    )
+    monkeypatch.setattr(ocr, "_engine", lambda language: LazyIterableEngine())
+
+    result = ocr.extract_text(b"synthetic-image-bytes", "en")
+
+    assert result["text"] == "Iterable OCR"
+    assert state["iterated"] is True
+    assert state["closed"] is True
+
