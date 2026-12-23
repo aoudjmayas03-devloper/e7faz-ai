@@ -145,3 +145,40 @@ def test_cors_origin_resolver_accepts_https_origin_with_port():
     assert resolve_cors_origins("https://e7faz.example:8443") == [
         "https://e7faz.example:8443"
     ]
+
+
+def test_capabilities_endpoint_reports_dependencies_without_claiming_runtime_ready(monkeypatch):
+    from backend.app.api import status
+
+    monkeypatch.setattr(status, "_package_present", lambda name: name in {
+        "paddle", "paddleocr", "faster_whisper", "sentence_transformers"
+    })
+    monkeypatch.setattr(status, "which", lambda name: "/usr/bin/ffmpeg")
+
+    response = client.get("/api/v1/status/capabilities")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is True
+    assert payload["capabilities"]["literal_evaluation"]["runtime_tested"] is True
+    assert payload["capabilities"]["ocr"]["dependencies_detected"] is True
+    assert payload["capabilities"]["speech"]["dependencies_detected"] is True
+    assert payload["capabilities"]["semantic_review"]["dependencies_detected"] is True
+    assert payload["capabilities"]["ocr"]["runtime_tested"] is False
+    assert "does not verify model weights" in payload["capabilities"]["note"]
+
+
+def test_capabilities_endpoint_marks_optional_engines_missing(monkeypatch):
+    from backend.app.api import status
+
+    monkeypatch.setattr(status, "_package_present", lambda name: False)
+    monkeypatch.setattr(status, "which", lambda name: None)
+
+    response = client.get("/api/v1/status/capabilities")
+
+    assert response.status_code == 200
+    capabilities = response.json()["capabilities"]
+    assert capabilities["literal_evaluation"]["dependencies_detected"] is True
+    assert capabilities["ocr"]["dependencies_detected"] is False
+    assert capabilities["speech"]["dependencies_detected"] is False
+    assert capabilities["semantic_review"]["dependencies_detected"] is False
