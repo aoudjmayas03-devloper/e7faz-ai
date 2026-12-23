@@ -62,7 +62,7 @@ def test_speech_endpoint_returns_transcription_when_engine_is_mocked(monkeypatch
         return {
             "text": "Bonjour le monde",
             "language": language,
-            "detected_language": language,
+            "detected_language": "en",
             "duration_seconds": 1.0,
             "model": "test",
         }
@@ -75,7 +75,11 @@ def test_speech_endpoint_returns_transcription_when_engine_is_mocked(monkeypatch
     )
 
     assert response.status_code == 200
-    assert response.json()["result"]["text"] == "Bonjour le monde"
+    result = response.json()["result"]
+    assert result["text"] == "Bonjour le monde"
+    # The selected lesson language stays French even when speech is detected as English.
+    assert result["language"] == "fr"
+    assert result["detected_language"] == "en"
 
 
 def test_speech_endpoint_reports_missing_optional_engine(monkeypatch):
