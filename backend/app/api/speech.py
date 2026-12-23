@@ -49,7 +49,12 @@ async def transcribe(
     try:
         result = await run_in_threadpool(transcribe_audio, audio, language, suffix)
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        message = str(exc)
+        if "not installed" in message.lower() or "install backend/requirements-speech.txt" in message.lower():
+            detail = message
+        else:
+            detail = "Speech model is unavailable or failed during inference."
+        raise HTTPException(status_code=503, detail=detail) from exc
     except Exception as exc:
         raise HTTPException(status_code=422, detail="Could not decode or transcribe this audio.") from exc
 
