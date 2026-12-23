@@ -2,7 +2,7 @@
 
 This guide deploys the web interface and API separately. It does **not** claim that the optional OCR, speech, or semantic models are installed or production-ready.
 
-A starter [Render Blueprint](../render.yaml) is included. You can create both services from the repository's Blueprint flow, or follow the manual steps below. The Blueprint asks you to supply `E7FAZ_CORS_ORIGINS` and `VITE_API_URL`; after Render assigns the actual service URLs, enter the exact final URLs and redeploy the affected service(s).
+A starter [Render Blueprint](../render.yaml) is included. You can create both services from the repository's Blueprint flow, or follow the manual steps below. Render prompts for the two `sync: false` values during the initial Blueprint creation. If you do not yet know the final service URLs, use temporary placeholders only for the first creation; once Render shows the actual domains, edit `E7FAZ_CORS_ORIGINS` on the API service and `VITE_API_URL` on the static site in the Render Dashboard, then redeploy both. Static-site variables are build-time values, so changing `VITE_API_URL` requires a new frontend build. Render only prompts for `sync: false` values on initial creation; later changes must be made in the Dashboard.
 
 
 ## 1. Deploy the API
