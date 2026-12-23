@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.ocr import router as ocr_router
+from backend.app.api.practice import router as practice_router
 
 app = FastAPI(
     title="E7FAZ API",
@@ -19,6 +20,7 @@ app.add_middleware(
 )
 
 app.include_router(ocr_router)
+app.include_router(practice_router)
 
 
 @app.get("/health")
