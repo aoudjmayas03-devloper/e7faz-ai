@@ -76,3 +76,6 @@ footer { text-align: center; color: #8a968d; padding: 22px; font-size: .85rem; }
 .ocr-confidence { margin: 10px 0; color: #315c3c; font-size: .9rem; line-height: 1.7; }
 .ocr-confidence strong { font-size: 1.05rem; }
 .ocr-confidence span { color: #718076; }
+
+
+.score-note { margin: -8px 0 16px; color: #68766d; font-size: .9rem; line-height: 1.7; }
