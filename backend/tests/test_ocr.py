@@ -339,6 +339,7 @@ def test_ocr_endpoint_closes_upload_after_successful_extraction(monkeypatch):
     from starlette.datastructures import UploadFile
 
     import backend.app.api.ocr as ocr_api
+    from backend.app.api.ocr import extract_image_text
 
     monkeypatch.setattr(
         ocr_api,
