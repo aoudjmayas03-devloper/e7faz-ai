@@ -572,3 +572,14 @@ def test_semantic_api_hides_unexpected_runtime_error_details(monkeypatch):
     assert "private embedding trace" not in response.text
     assert "/home/student/model-cache" not in response.text
 
+@pytest.mark.parametrize(
+    ("text", "language", "expected"),
+    [
+        ("Cette solution est non saturée.", "fr", {"non"}),
+        ("La cellule ne contient ni eau ni sel.", "fr", {"ni"}),
+        ("The cell needs neither oxygen nor light.", "en", {"nor"}),
+        ("ما تحتاج الخلية إلى الضوء", "ar", {"ما"}),
+    ],
+)
+def test_semantic_guard_extracts_correlative_and_additional_negation_markers(text, language, expected):
+    assert expected.issubset(extract_critical_markers(text, language))
