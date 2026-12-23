@@ -252,7 +252,7 @@ export default function App() {
               ? <button type="button" className="secondary-button" disabled={busy} onClick={startRecording}>{t.start}</button>
               : <button type="button" className="stop-button" onClick={stopRecording}>{t.stop}</button>}
             {recording && <span className="recording-indicator" role="status">{t.recording}</span>}
-            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setStatus(""); }}>{t.discardAudio}</button></>}
+            {audioBlob && !recording && <><span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span><button type="button" className="secondary-button" disabled={busy} onClick={() => { setAudioBlob(null); chunksRef.current = []; setTranscript(""); setEvaluation(null); setSemantic(null); setSemanticUnavailable(false); setStatus(""); }}>{t.discardAudio}</button></>}
           </div>
           <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
           <p className="hint">{t.privacy}</p>
