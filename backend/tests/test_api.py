@@ -124,3 +124,24 @@ def test_cors_origin_resolver_rejects_empty_configuration():
 
     with pytest.raises(ValueError, match="At least one exact CORS origin"):
         resolve_cors_origins(" ,  ")
+
+
+
+def test_cors_origin_resolver_rejects_paths_and_queries():
+    import pytest
+
+    for invalid_origin in (
+        "https://e7faz.example/app",
+        "https://e7faz.example?debug=1",
+        "https://user:password@e7faz.example",
+        "ftp://e7faz.example",
+        "https://e7faz.example:99999",
+    ):
+        with pytest.raises(ValueError, match="exact http"):
+            resolve_cors_origins(invalid_origin)
+
+
+def test_cors_origin_resolver_accepts_https_origin_with_port():
+    assert resolve_cors_origins("https://e7faz.example:8443") == [
+        "https://e7faz.example:8443"
+    ]
