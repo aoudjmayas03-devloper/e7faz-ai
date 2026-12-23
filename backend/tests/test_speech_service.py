@@ -192,3 +192,26 @@ def test_transcribe_audio_ignores_malformed_segment_text(monkeypatch):
     result = speech.transcribe_audio(b"audio bytes", "en", ".webm")
 
     assert result["text"] == "Valid words"
+
+def test_transcribe_audio_deletes_temporary_file_when_segment_iteration_fails(monkeypatch):
+    observed = {}
+
+    class IterationFailureModel:
+        def transcribe(self, path, **kwargs):
+            observed["path"] = Path(path)
+            assert observed["path"].is_file()
+
+            def broken_segments():
+                yield SimpleNamespace(text="Partial")
+                raise RuntimeError("simulated decoder iteration failure")
+
+            return broken_segments(), SimpleNamespace(
+                language="en", language_probability=0.9, duration=1.0
+            )
+
+    monkeypatch.setattr(speech, "_load_model", lambda: IterationFailureModel())
+
+    with pytest.raises(RuntimeError, match="decoder iteration failure"):
+        speech.transcribe_audio(b"test audio bytes", "en", ".webm")
+
+    assert observed["path"].exists() is False
