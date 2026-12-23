@@ -20,7 +20,12 @@ def _load_model():
 
     # CPU/int8 keeps the default setup more accessible on modest machines.
     model_size = os.getenv("E7FAZ_WHISPER_MODEL", "base")
-    return WhisperModel(model_size, device="cpu", compute_type="int8")
+    try:
+        return WhisperModel(model_size, device="cpu", compute_type="int8")
+    except Exception as exc:
+        # Model downloads, native runtime setup, or incompatible weights can
+        # fail with several exception types. Normalize them for the API layer.
+        raise RuntimeError("Speech model could not be initialized.") from exc
 
 
 def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
