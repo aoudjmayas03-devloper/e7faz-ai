@@ -13,9 +13,16 @@ from backend.app.services.evaluation import normalize_text, tokenize
 
 
 _NEGATIONS = {
-    "ar": {"لا", "لم", "لن", "ليس", "ليست", "غير", "بدون"},
+    "ar": {"لا", "لم", "لن", "ليس", "ليست", "ليسا", "ليسوا", "لست", "لسنا", "لستم", "غير", "بدون"},
     "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans"},
-    "en": {"no", "not", "never", "none", "without", "neither"},
+    "en": {"no", "not", "never", "none", "without", "neither", "cannot"},
+}
+_CONTRACTION_NEGATIONS = {
+    "fr": re.compile(r"\\bn['’](?:est|sont|a|ont|avait|avaient|étais|était|étaient)\\b"),
+    "en": re.compile(
+        r"\\b(?:can't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|"
+        r"wouldn't|shouldn't|couldn't|mustn't|haven't|hasn't|hadn't)\\b"
+    ),
 }
 # Numeric dates are kept as one marker so changing a day/month/year is visible.
 _NUMERIC_DATE = re.compile(
@@ -101,6 +108,10 @@ def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
     normalized = normalize_text(value)
     words = tokenize(normalized)
     markers = Counter(word for word in words if word in _NEGATIONS[language])
+    contraction_pattern = _CONTRACTION_NEGATIONS.get(language)
+    if contraction_pattern:
+        canonical_marker = "ne" if language == "fr" else "not"
+        markers[canonical_marker] += len(contraction_pattern.findall(normalized))
     markers.update(extract_scientific_term_counts(normalized, language))
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
