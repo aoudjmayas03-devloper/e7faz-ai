@@ -52,7 +52,7 @@ Use the same recordings and references when comparing candidate speech models. D
 
 The API response keeps these two values separate: `language` is the learner's selected lesson language, while `detected_language` is Whisper's supported detected-language metadata (or `null` when unavailable). An integration test deliberately simulates a French lesson with English speech to prevent these fields from being accidentally conflated.
 
-The speech adapter currently asks Whisper to detect the spoken language automatically rather than forcing the learner's selected lesson language. The selected language remains the expected lesson language; compare it with the model's detected-language metadata and warn on a mismatch. Detection is advisory and must not silently change the lesson language or claim that the transcript is accurate.
+The speech adapter currently asks Whisper to detect the spoken language automatically rather than forcing the learner's selected lesson language. The selected language remains the expected lesson language. The adapter also returns Whisper's language probability only when it is finite and within 0–1. The UI displays a mismatch warning only when this probability is at least 0.60; absent or invalid probability suppresses the warning. This is a conservative presentation threshold, not a calibrated accuracy guarantee. Detection is advisory and must not silently change the lesson language or claim that the transcript is accurate.
 
 ## 5. Practice evaluator safety checks
 
