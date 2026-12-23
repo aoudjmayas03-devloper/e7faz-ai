@@ -17,8 +17,16 @@ _NEGATIONS = {
     "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans"},
     "en": {"no", "not", "never", "none", "without", "neither"},
 }
+# Numeric dates are kept as one marker so changing a day/month/year is visible.
+_NUMERIC_DATE = re.compile(
+    r"(?<!\d)(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})(?!\d)"
+)
 _NUMBER_WITH_UNIT = re.compile(
-    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|٪|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
+    r"(?<![\w])[-+]?\d+(?:[.,]\d+)?\s?(?:"
+    r"km/h|m/s|cm²|m²|mm²|°c|°f|kpa|mpa|pa|kg|mg|cm|mm|km|ml|"
+    r"mol|hz|khz|mhz|ghz|kj|mj|kw|mw|kv|mv|ma|μm|µm|nm|"
+    r"°|%|٪|n|j|w|v|a|g|l|m|s|k"
+    r")?",
     flags=re.IGNORECASE,
 )
 _HIGH_SIMILARITY_THRESHOLD = 0.78
@@ -35,11 +43,18 @@ def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
     markers = Counter(word for word in words if word in _NEGATIONS[language])
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
-    markers.update(
-        re.sub(r"\s+", "", match.group(0)).casefold()
-        for match in _NUMBER_WITH_UNIT.finditer(numeric_text)
-        if match.group(0).strip()
-    )
+    date_spans: list[tuple[int, int]] = []
+    for match in _NUMERIC_DATE.finditer(numeric_text):
+        date_value = re.sub(r"[/.]", "-", match.group(0))
+        markers[f"date:{date_value}"] += 1
+        date_spans.append(match.span())
+
+    for match in _NUMBER_WITH_UNIT.finditer(numeric_text):
+        if not match.group(0).strip():
+            continue
+        if any(match.start() < end and match.end() > start for start, end in date_spans):
+            continue
+        markers[re.sub(r"\\s+", "", match.group(0)).casefold()] += 1
     return markers
 
 
