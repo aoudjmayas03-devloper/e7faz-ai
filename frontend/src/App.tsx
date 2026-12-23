@@ -43,7 +43,7 @@ const copy = {
     eyebrow: "مساعدك الذكي للمراجعة", title: "احفظ",
     intro: "حوّل صورة الدرس إلى نص، راجعه، ثم سجّل تسميعك لتحصل على مقارنة أولية.",
     diagnosticsTitle: "حالة خدمات الخادم", diagnosticRefresh: "إعادة الفحص", diagnosticLoading: "جارٍ فحص إعدادات الخدمات...", diagnosticUnavailable: "تعذّر جلب حالة الخدمات. تحقق من اتصال الخادم.", diagnosticReady: "المقارنة الحرفية متاحة", diagnosticMissing: "الاعتماديات غير مكتملة", diagnosticUnverified: "الاعتماديات موجودة؛ تشغيل النموذج لم يُتحقق منه", diagnosticOcr: "استخراج النص (OCR)", diagnosticSpeech: "تحويل الصوت إلى نص", diagnosticSemantic: "المراجعة الدلالية", diagnosticLiteral: "المقارنة الحرفية", diagnosticNote: "هذا الفحص لا يختبر تنزيل أوزان النماذج أو دقتها أو جاهزيتها الفعلية.",
-    upload: "1. صورة الدرس", language: "لغة الدرس", choose: "اختر صورة الدرس", extract: "استخراج النص", working: "جارٍ استخراج النص...",
+    upload: "1. صورة الدرس", previewLabel: "معاينة الصورة المختارة", language: "لغة الدرس", choose: "اختر صورة الدرس", extract: "استخراج النص", working: "جارٍ استخراج النص...",
     result: "2. النص المرجعي — يمكنك تعديله", empty: "سيظهر النص المستخرج هنا.",
     ready: "اختر صفحة مطبوعة واضحة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
     start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
@@ -62,7 +62,7 @@ const copy = {
     eyebrow: "Votre assistant de révision", title: "E7FAZ",
     intro: "Photographiez votre leçon, vérifiez le texte, puis enregistrez votre récitation pour obtenir une comparaison préliminaire.",
     diagnosticsTitle: "État des services API", diagnosticRefresh: "Actualiser", diagnosticLoading: "Vérification de la configuration...", diagnosticUnavailable: "État des services indisponible. Vérifiez la connexion au serveur.", diagnosticReady: "Comparaison littérale disponible", diagnosticMissing: "Dépendances manquantes", diagnosticUnverified: "Dépendances détectées ; exécution du modèle non vérifiée", diagnosticOcr: "Extraction du texte (OCR)", diagnosticSpeech: "Transcription audio", diagnosticSemantic: "Analyse sémantique", diagnosticLiteral: "Comparaison littérale", diagnosticNote: "Ce contrôle ne vérifie ni les poids des modèles, ni leur précision, ni leur disponibilité réelle.",
-    upload: "1. Image de la leçon", language: "Langue de la leçon", choose: "Choisir une image", extract: "Extraire le texte", working: "Extraction...",
+    upload: "1. Image de la leçon", previewLabel: "Aperçu de l’image sélectionnée", language: "Langue de la leçon", choose: "Choisir une image", extract: "Extraire le texte", working: "Extraction...",
     result: "2. Texte de référence — modifiable", empty: "Le texte extrait apparaîtra ici.",
     ready: "Page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
     start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
@@ -81,7 +81,7 @@ const copy = {
     eyebrow: "Your revision assistant", title: "E7FAZ",
     intro: "Photograph your lesson, review the text, then record your recitation for a preliminary comparison.",
     diagnosticsTitle: "API service status", diagnosticRefresh: "Refresh check", diagnosticLoading: "Checking service configuration...", diagnosticUnavailable: "Could not load service status. Check the API connection.", diagnosticReady: "Literal comparison available", diagnosticMissing: "Dependencies missing", diagnosticUnverified: "Dependencies detected; model runtime not verified", diagnosticOcr: "Text extraction (OCR)", diagnosticSpeech: "Speech transcription", diagnosticSemantic: "Semantic review", diagnosticLiteral: "Literal comparison", diagnosticNote: "This check does not verify model weights, accuracy, or actual runtime readiness.",
-    upload: "1. Lesson image", language: "Lesson language", choose: "Choose lesson image", extract: "Extract text", working: "Extracting...",
+    upload: "1. Lesson image", previewLabel: "Selected image preview", language: "Lesson language", choose: "Choose lesson image", extract: "Extract text", working: "Extracting...",
     result: "2. Reference text — editable", empty: "Extracted text will appear here.",
     ready: "Choose a clear printed page (JPEG, PNG, or WEBP, up to 5 MB).",
     start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
@@ -100,7 +100,7 @@ const copy = {
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);\n  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
   const [status, setStatus] = useState("");
@@ -340,7 +340,7 @@ export default function App() {
             setFile(selected); setStatus("");
           }} />
           <p className="hint">{t.ready}</p>
-          {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
+          {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}\n          {previewUrl && <figure className="lesson-preview"><figcaption>{t.previewLabel}</figcaption><img src={previewUrl} alt={t.previewLabel} /></figure>}
           <button type="button" disabled={!file || busy} onClick={extractText}>{busy ? t.working : t.extract}</button>
         </section>
         <section className="panel">
