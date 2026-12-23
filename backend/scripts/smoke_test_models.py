@@ -1,0 +1,92 @@
+"""Run an explicit local smoke test of an optional E7FAZ model.
+
+Examples:
+  python -m backend.scripts.smoke_test_models ocr --language ar --file ./sample.png
+  python -m backend.scripts.smoke_test_models speech --language fr --file ./sample.wav
+
+The command prints operational metadata only; it never prints recognized lesson
+text or transcript content. Use non-sensitive test material and a trusted machine.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import time
+
+
+def run_ocr(path: Path, language: str) -> dict:
+    from backend.app.services.ocr import extract_text
+
+    started = time.perf_counter()
+    result = extract_text(path.read_bytes(), language)
+    return {
+        "task": "ocr",
+        "language": language,
+        "status": "ok" if result.get("text", "").strip() else "no_text_detected",
+        "line_count": result.get("line_count", 0),
+        "confidence": result.get("confidence"),
+        "elapsed_seconds": round(time.perf_counter() - started, 3),
+        "text_content_printed": False,
+    }
+
+
+def run_speech(path: Path, language: str) -> dict:
+    from backend.app.services.speech import transcribe_audio
+
+    started = time.perf_counter()
+    result = transcribe_audio(path.read_bytes(), language, path.suffix.lower())
+    return {
+        "task": "speech",
+        "language": language,
+        "status": "ok" if result.get("text", "").strip() else "no_speech_detected",
+        "detected_language": result.get("detected_language"),
+        "duration_seconds": result.get("duration_seconds"),
+        "model": result.get("model"),
+        "elapsed_seconds": round(time.perf_counter() - started, 3),
+        "text_content_printed": False,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", choices=("ocr", "speech"))
+    parser.add_argument("--language", required=True, choices=("ar", "fr", "en"))
+    parser.add_argument("--file", required=True, type=Path)
+    args = parser.parse_args()
+
+    if not args.file.is_file():
+        parser.error(f"Input file does not exist: {args.file}")
+    if args.file.stat().st_size == 0:
+        parser.error("Input file is empty.")
+
+    try:
+        report = (
+            run_ocr(args.file, args.language)
+            if args.engine == "ocr"
+            else run_speech(args.file, args.language)
+        )
+    except ImportError as exc:
+        print(json.dumps({
+            "status": "dependency_missing",
+            "engine": args.engine,
+            "message": str(exc),
+        }, ensure_ascii=False, indent=2))
+        return 2
+    except Exception as exc:
+        # Do not print input contents or raw model output in diagnostic logs.
+        print(json.dumps({
+            "status": "failed",
+            "engine": args.engine,
+            "error_type": type(exc).__name__,
+            "message": str(exc),
+        }, ensure_ascii=False, indent=2))
+        return 1
+
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["status"] == "ok" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
