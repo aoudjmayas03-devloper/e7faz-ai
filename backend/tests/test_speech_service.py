@@ -215,3 +215,55 @@ def test_transcribe_audio_deletes_temporary_file_when_segment_iteration_fails(mo
         speech.transcribe_audio(b"test audio bytes", "en", ".webm")
 
     assert observed["path"].exists() is False
+
+def test_transcribe_audio_reports_temporary_file_cleanup_failure(monkeypatch):
+    original_unlink = Path.unlink
+    observed = {}
+
+    class FakeModel:
+        def transcribe(self, path, **kwargs):
+            observed["path"] = Path(path)
+            return iter([SimpleNamespace(text="Recognized")]), SimpleNamespace(
+                language="en", duration=1.0
+            )
+
+    def fail_unlink(self, *args, **kwargs):
+        if str(self) == str(observed.get("path")):
+            raise OSError("simulated cleanup failure")
+        return original_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(speech, "_load_model", lambda: FakeModel())
+    monkeypatch.setattr(Path, "unlink", fail_unlink)
+
+    with pytest.raises(RuntimeError, match="Temporary audio file could not be removed"):
+        speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    # Remove the deliberately retained test file after restoring the real unlink.
+    monkeypatch.undo()
+    original_unlink(observed["path"])
+
+
+def test_transcribe_audio_preserves_inference_error_if_cleanup_also_fails(monkeypatch):
+    original_unlink = Path.unlink
+    observed = {}
+
+    class FailingModel:
+        def transcribe(self, path, **kwargs):
+            observed["path"] = Path(path)
+            raise ValueError("original inference failure")
+
+    def fail_unlink(self, *args, **kwargs):
+        if str(self) == str(observed.get("path")):
+            raise OSError("simulated cleanup failure")
+        return original_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(speech, "_load_model", lambda: FailingModel())
+    monkeypatch.setattr(Path, "unlink", fail_unlink)
+
+    with pytest.raises(ValueError, match="original inference failure") as error:
+        speech.transcribe_audio(b"audio bytes", "en", ".webm")
+
+    assert any("could not remove a temporary audio file" in note for note in error.value.__notes__)
+    monkeypatch.undo()
+    original_unlink(observed["path"])
+
