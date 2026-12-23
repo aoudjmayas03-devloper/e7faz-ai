@@ -92,6 +92,9 @@ def evaluate_rows(rows: Iterable[dict[str, str]]) -> dict[str, dict[str, int | f
             reference_markers != prediction_markers
         )
 
+    if not seen_ids:
+        raise ValueError("The evaluation CSV must contain at least one sample.")
+
     report: dict[str, dict[str, int | float]] = {}
     for (task, language), values in sorted(groups.items()):
         report[f"{task}:{language}"] = {
@@ -116,7 +119,10 @@ def main() -> int:
         missing = REQUIRED_COLUMNS - columns
         if missing:
             parser.error("CSV is missing columns: " + ", ".join(sorted(missing)))
-        report = evaluate_rows(reader)
+        try:
+            report = evaluate_rows(reader)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     serialized = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
