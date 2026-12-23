@@ -5,6 +5,7 @@ Use synthetic or public-domain lesson samples. Do not use identifiable student d
 ## A. Automated checks
 
 - [ ] Latest GitHub Actions run for the exact `main` commit is green.
+- [ ] `/api/v1/status/capabilities` is reviewed; package detection is not treated as model readiness.
 - [ ] Frontend production build completes.
 - [ ] Backend unit/API tests pass.
 - [ ] Python compile check passes.
