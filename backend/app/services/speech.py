@@ -35,7 +35,7 @@ def transcribe_audio(audio: bytes, language: str, suffix: str) -> dict:
         model = _load_model()
         segments, info = model.transcribe(
             temp_path,
-            language=language,
+            language=None,  # Let Whisper detect the spoken language for mismatch warnings.
             vad_filter=True,
             beam_size=3,
         )
