@@ -203,3 +203,24 @@ def test_english_negative_contraction_and_expanded_form_tokenize_equally():
     assert tokenize("Plants don’t need water.") == tokenize("Plants do not need water.")
     assert tokenize("The cell cannot divide.") == tokenize("The cell can not divide.")
 
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript"),
+    [
+        ("L'eau n'existe pas dans ce milieu.", "L'eau existe pas dans ce milieu."),
+        ("Il n'aurait pas besoin de lumière.", "Il aurait pas besoin de lumière."),
+        ("La réaction n'ira pas plus loin.", "La réaction ira pas plus loin."),
+    ],
+)
+def test_french_elided_negation_is_preserved_before_unlisted_verb_forms(reference, transcript):
+    result = compare_transcripts(reference, transcript)
+    assert "ne" in result["missing"]
+    assert any(
+        item["type"] == "critical_fact_mismatch" and item["expected"] == "ne"
+        for item in result["error_categories"]
+    )
+
+
+def test_french_nimporte_expression_is_not_misread_as_negation():
+    assert "ne" not in tokenize("N'importe quelle cellule peut être observée.")
