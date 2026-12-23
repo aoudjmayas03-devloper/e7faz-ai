@@ -1,0 +1,21 @@
+# Render Blueprint for the E7FAZ API and static frontend.
+# The two URL values are intentionally entered by the deployer in the dashboard.
+services:
+  - type: web
+    name: e7faz-api
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: E7FAZ_CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: e7faz-frontend
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
