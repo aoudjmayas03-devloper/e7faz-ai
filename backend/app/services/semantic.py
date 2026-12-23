@@ -1,0 +1,86 @@
+"""Optional multilingual semantic similarity with critical-fact safeguards.
+
+Similarity is advisory only: it must never independently mark a recitation correct.
+"""
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from typing import Any
+
+from backend.app.services.evaluation import normalize_text, tokenize
+
+
+_NEGATIONS = {
+    "ar": {"لا", "لم", "لن", "ليس", "ليست", "غير", "بدون"},
+    "fr": {"ne", "pas", "jamais", "aucun", "aucune", "sans"},
+    "en": {"no", "not", "never", "none", "without", "neither"},
+}
+_NUMBER_WITH_UNIT = re.compile(
+    r"(?<!\w)[+-]?\d+(?:[.,]\d+)?\s?(?:%|°c|kg|mg|g|km|cm|mm|ml|l|m|s)?",
+    flags=re.IGNORECASE,
+)
+
+
+def extract_critical_markers(value: str, language: str) -> set[str]:
+    """Extract numbers, common units, and negation words for conservative checks."""
+    if language not in _NEGATIONS:
+        raise ValueError("Unsupported language. Choose ar, fr, or en.")
+
+    normalized = normalize_text(value)
+    words = set(tokenize(normalized))
+    markers = words.intersection(_NEGATIONS[language])
+    markers.update(
+        re.sub(r"\s+", "", match.group(0)).casefold()
+        for match in _NUMBER_WITH_UNIT.finditer(normalized)
+    )
+    return {marker for marker in markers if marker}
+
+
+@lru_cache(maxsize=1)
+def _load_model() -> Any:
+    """Load the optional multilingual sentence-transformers model on demand."""
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError(
+            "Semantic evaluation is optional. Install backend/requirements-semantic.txt."
+        ) from exc
+
+    return SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+
+
+def assess_semantic_similarity(
+    reference: str,
+    transcript: str,
+    language: str,
+) -> dict[str, Any]:
+    """Return an advisory similarity score and critical-marker review flags."""
+    if not reference.strip() or not transcript.strip():
+        raise ValueError("Both reference and transcript must contain text.")
+
+    reference_markers = extract_critical_markers(reference, language)
+    transcript_markers = extract_critical_markers(transcript, language)
+    missing_markers = sorted(reference_markers - transcript_markers)
+    unexpected_markers = sorted(transcript_markers - reference_markers)
+
+    model = _load_model()
+    embeddings = model.encode(
+        [reference, transcript],
+        normalize_embeddings=True,
+        convert_to_numpy=True,
+    )
+    similarity = float((embeddings[0] * embeddings[1]).sum())
+
+    return {
+        "similarity": round(max(0.0, min(1.0, similarity)), 4),
+        "critical_markers_match": not missing_markers and not unexpected_markers,
+        "missing_critical_markers": missing_markers,
+        "unexpected_critical_markers": unexpected_markers,
+        "requires_manual_review": bool(missing_markers or unexpected_markers),
+        "is_correct": None,
+        "notice": (
+            "Similarity is advisory only. It does not establish correctness; "
+            "review critical facts and the original lesson."
+        ),
+    }
