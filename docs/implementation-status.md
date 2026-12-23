@@ -1,6 +1,6 @@
 # E7FAZ implementation status
 
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-23 (after OCR, speech, semantic API safeguards and smoke-test documentation update)
 Branch: `main`
 
 This document separates repository implementation from work that still requires a real environment, model weights, human-reviewed data, or owner action. A green CI run does not mean the application is deployed or that optional AI models have been validated.
@@ -17,8 +17,9 @@ This document separates repository implementation from work that still requires 
 - OCR prediction iterables are fully consumed before releasing the converted image buffer, including lazy iterator implementations.
 - Speech temporary-file cleanup is tested for lazy segment iteration failures; speech API inference errors return bounded, non-sensitive messages.
 - OCR and semantic API inference failures are sanitized so unexpected internal exception details and filesystem paths are not returned to clients; endpoint tests cover this behavior.
+- Smoke-test documentation distinguishes the local OCR CLI formats from the narrower JPEG/PNG/WEBP formats accepted by the web API.
 - API-level and service-level tests with mocked optional engines.
-- CI checks for backend tests and frontend production build (check the latest exact `main` run before release).
+- CI checks for backend tests and frontend production build; latest verified run for commit `ccecf1ed` succeeded (run `51455630447`).
 - Documentation for model evaluation, manual QA, deployment, smoke tests, and release checks.
 
 ## Not finished — required before a public release
