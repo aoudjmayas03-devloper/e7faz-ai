@@ -39,7 +39,9 @@ def inspect_environment() -> dict:
         }
 
     ocr_ready = packages["paddle"]["installed"] and packages["paddleocr"]["installed"]
-    speech_ready = packages["faster_whisper"]["installed"] and which("ffmpeg") is not None
+    # faster-whisper decodes audio with PyAV, which bundles FFmpeg libraries.
+    # A system-level ffmpeg executable is not a prerequisite.
+    speech_ready = packages["faster_whisper"]["installed"]
     semantic_ready = packages["sentence_transformers"]["installed"]
     return {
         "python_version": platform.python_version(),
