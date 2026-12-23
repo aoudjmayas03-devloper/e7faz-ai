@@ -92,6 +92,7 @@ Every semantic result has `is_correct: null` and requires manual review. The mar
 - Process images in memory; do not log lesson contents.
 - Limit audio uploads and delete temporary audio after processing.
 - Do not log transcripts, recordings, or credentials.
+- API responses send no-store cache directives and basic content/referrer security headers.
 - Use HTTPS in production.
 - Restrict CORS to exact frontend origin(s).
 - Keep secrets out of frontend `VITE_*` variables and source control.
