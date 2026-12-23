@@ -192,3 +192,42 @@ def test_repeated_negation_marker_is_counted(monkeypatch):
     assert result["critical_markers_match"] is False
     assert result["missing_critical_markers"] == ["no"]
     assert result["review_recommendation"] == "critical_fact_review"
+
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "language", "expected_missing"),
+    [
+        ("The exam is on 2026-12-23.", "The exam is on 2026-12-24.", "en", "date:2026-12-23"),
+        ("La date est 23/12/2026.", "La date est 24/12/2026.", "fr", "date:23-12-2026"),
+        ("موعد الاختبار ٢٣/١٢/٢٠٢٦", "موعد الاختبار ٢٤/١٢/٢٠٢٦", "ar", "date:23-12-2026"),
+    ],
+)
+def test_changed_numeric_dates_are_critical(monkeypatch, reference, transcript, language, expected_missing):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(reference, transcript, language)
+    assert result["critical_markers_match"] is False
+    assert expected_missing in result["missing_critical_markers"]
+    assert result["review_recommendation"] == "critical_fact_review"
+
+
+@pytest.mark.parametrize(
+    ("reference", "transcript", "language", "expected_missing"),
+    [
+        ("The speed is 10 km/h.", "The speed is 12 km/h.", "en", "10km/h"),
+        ("La surface est 5 cm².", "La surface est 6 cm².", "fr", "5cm²"),
+        ("الطاقة ٣٠ kJ", "الطاقة ٤٠ kJ", "ar", "30kj"),
+    ],
+)
+def test_changed_scientific_units_are_critical(monkeypatch, reference, transcript, language, expected_missing):
+    monkeypatch.setattr(semantic, "_load_model", lambda: FakeModel(0.99))
+    result = assess_semantic_similarity(reference, transcript, language)
+    assert result["critical_markers_match"] is False
+    assert expected_missing in result["missing_critical_markers"]
+    assert result["review_recommendation"] == "critical_fact_review"
+
+
+def test_equivalent_arabic_and_western_digit_dates_match():
+    arabic = semantic.extract_critical_marker_counts("التاريخ ٢٣/١٢/٢٠٢٦", "ar")
+    western = semantic.extract_critical_marker_counts("التاريخ 23/12/2026", "ar")
+    assert arabic == western
