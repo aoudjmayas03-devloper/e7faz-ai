@@ -17,6 +17,8 @@ Create a Python web service from the repository.
 
 After deployment, open `https://YOUR-API-HOST/health`. It should return JSON with `"status": "ok"`.
 
+Also open `https://YOUR-API-HOST/api/v1/status/capabilities` to see whether optional Python packages and FFmpeg are detected. This diagnostic does not load model weights or test inference; `runtime_tested` remains false for optional engines. Do not treat `dependencies_detected: true` as proof of model readiness or accuracy.
+
 Add the environment variable:
 
 - `E7FAZ_CORS_ORIGINS` = the exact frontend origin, such as `https://your-site.example`. Use only scheme + hostname, with no path or trailing slash.
