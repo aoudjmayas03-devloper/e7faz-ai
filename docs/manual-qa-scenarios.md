@@ -195,3 +195,17 @@ declared JPEG, PNG, or WEBP MIME type.
 
 Expected: confidence is advisory metadata only. Invalid scores never become a
 misleading number, and filtering confidence values does not discard recognized text.
+
+
+## Speech model temporary-file lifecycle
+
+- With a mocked model, confirm the temporary audio file exists during inference
+  and is removed after a successful transcription.
+- Force model initialization to fail after the temporary file is written; confirm
+  the file is still removed.
+- Force the decoder/inference call to fail; confirm the temporary file is removed.
+- Submit an unsupported language and confirm no temporary file is created.
+
+Expected: temporary audio files are removed after success and every failure path.
+The automated tests use a fake model and do not validate real speech recognition
+accuracy or model installation.
