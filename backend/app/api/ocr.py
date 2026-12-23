@@ -1,4 +1,5 @@
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 
 from backend.app.services.ocr import OCRUnavailableError, extract_text
@@ -46,7 +47,7 @@ async def extract_image_text(
         raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.")
 
     try:
-        result = extract_text(content, LANGUAGE_MAP[language])
+        result = await run_in_threadpool(extract_text, content, LANGUAGE_MAP[language])
     except OCRUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except RuntimeError as exc:
