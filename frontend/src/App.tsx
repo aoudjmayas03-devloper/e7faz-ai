@@ -1,59 +1,59 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type Language = "ar" | "fr" | "en";
-
-type OCRResult = {
-  text: string;
-  lines: string[];
-  confidence: number | null;
-  line_count: number;
-  language: Language;
-};
+type OCRResult = { text: string; lines: string[]; confidence: number | null; line_count: number; language: Language };
+type Evaluation = { score: number; matched: string[]; missing: string[]; different: { expected: string; spoken: string }[]; inserted: string[]; notice: string };
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
 const copy = {
   ar: {
-    eyebrow: "مساعدك الذكي للمراجعة",
-    title: "احفظ",
-    intro: "حوّل صورة الدرس إلى نص قابل للمراجعة، ثم صحّح النص قبل أن نضيف التدريب الصوتي.",
-    upload: "اختر صورة الدرس",
-    language: "لغة الدرس",
-    extract: "استخراج النص",
-    working: "جارٍ استخراج النص...",
-    result: "النص المستخرج — يمكنك تعديله",
-    empty: "سيظهر النص المستخرج هنا.",
-    ready: "اختر صورة واضحة لصفحة مطبوعة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
-    error: "تعذّر استخراج النص. تأكد من تشغيل الخادم وتثبيت محرك OCR.",
-    success: "اكتمل استخراج النص. راجعه وصحّح أي أخطاء قبل المتابعة.",
+    eyebrow: "مساعدك الذكي للمراجعة", title: "احفظ",
+    intro: "حوّل صورة الدرس إلى نص، راجعه، ثم سجّل تسميعك لتحصل على مقارنة أولية.",
+    upload: "1. صورة الدرس", language: "لغة الدرس", choose: "اختر صورة الدرس", extract: "استخراج النص", working: "جارٍ استخراج النص...",
+    result: "2. النص المرجعي — يمكنك تعديله", empty: "سيظهر النص المستخرج هنا.",
+    ready: "اختر صفحة مطبوعة واضحة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
+    start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
+    practice: "3. التسميع", transcribe: "تحويل التسجيل إلى نص وتقييمه", processing: "جارٍ تحليل التسجيل...",
+    score: "نتيجة المقارنة الأولية", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
+    noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
+    extractError: "تعذّر استخراج النص. تحقق من تشغيل الخادم ومحرك OCR.",
+    speechError: "تعذّر تحويل الصوت. تأكد من تثبيت محرك التعرف على الكلام.",
+    success: "اكتمل استخراج النص. راجعه وصحّح الأخطاء قبل التسميع.",
+    privacy: "يُرسل التسجيل مؤقتاً إلى الخادم للتحويل إلى نص، ثم يُحذف الملف المؤقت بعد المعالجة. لا نحتفظ بالتسجيل في التطبيق.",
+    warning: "هذه نتيجة حرفية أولية وليست حكماً نهائياً على الفهم؛ قد تُحسب المرادفات أو إعادة الصياغة اختلافات. راجع النتيجة بنفسك.",
   },
   fr: {
-    eyebrow: "Votre assistant de révision",
-    title: "E7FAZ",
-    intro: "Transformez une photo de votre leçon en texte modifiable. Vérifiez le texte avant d'ajouter l'entraînement vocal.",
-    upload: "Choisir une image",
-    language: "Langue de la leçon",
-    extract: "Extraire le texte",
-    working: "Extraction en cours...",
-    result: "Texte extrait — modifiable",
-    empty: "Le texte extrait apparaîtra ici.",
-    ready: "Choisissez une page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
-    error: "Extraction impossible. Vérifiez le serveur et l'installation du moteur OCR.",
-    success: "Extraction terminée. Relisez et corrigez le texte avant de continuer.",
+    eyebrow: "Votre assistant de révision", title: "E7FAZ",
+    intro: "Photographiez votre leçon, vérifiez le texte, puis enregistrez votre récitation pour obtenir une comparaison préliminaire.",
+    upload: "1. Image de la leçon", language: "Langue de la leçon", choose: "Choisir une image", extract: "Extraire le texte", working: "Extraction...",
+    result: "2. Texte de référence — modifiable", empty: "Le texte extrait apparaîtra ici.",
+    ready: "Page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
+    start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
+    practice: "3. Récitation", transcribe: "Transcrire et évaluer", processing: "Analyse audio...",
+    score: "Score de comparaison préliminaire", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
+    noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur.",
+    extractError: "Extraction impossible. Vérifiez le serveur et le moteur OCR.",
+    speechError: "Transcription impossible. Vérifiez l'installation du moteur vocal.",
+    success: "Extraction terminée. Vérifiez le texte avant la récitation.",
+    privacy: "L'audio est envoyé temporairement au serveur pour transcription. Le fichier temporaire est supprimé après traitement.",
+    warning: "Résultat lexical préliminaire, pas une évaluation complète du sens. Les synonymes et reformulations peuvent être signalés comme différences.",
   },
   en: {
-    eyebrow: "Your revision assistant",
-    title: "E7FAZ",
-    intro: "Turn a photo of your lesson into editable text. Review the text before we add voice practice.",
-    upload: "Choose lesson image",
-    language: "Lesson language",
-    extract: "Extract text",
-    working: "Extracting text...",
-    result: "Extracted text — editable",
-    empty: "Extracted text will appear here.",
+    eyebrow: "Your revision assistant", title: "E7FAZ",
+    intro: "Photograph your lesson, review the text, then record your recitation for a preliminary comparison.",
+    upload: "1. Lesson image", language: "Lesson language", choose: "Choose lesson image", extract: "Extract text", working: "Extracting...",
+    result: "2. Reference text — editable", empty: "Extracted text will appear here.",
     ready: "Choose a clear printed page (JPEG, PNG, or WEBP, up to 5 MB).",
-    error: "Text extraction failed. Check the API server and OCR engine installation.",
-    success: "Extraction finished. Review and correct the text before continuing.",
+    start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
+    practice: "3. Recitation", transcribe: "Transcribe and evaluate", processing: "Analysing audio...",
+    score: "Preliminary comparison score", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
+    noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission.",
+    extractError: "Text extraction failed. Check the API server and OCR engine.",
+    speechError: "Transcription failed. Check speech engine installation.",
+    success: "Text extracted. Review and correct it before reciting.",
+    privacy: "Audio is temporarily sent to the server for transcription. The temporary file is deleted after processing.",
+    warning: "This is a preliminary literal comparison, not a full meaning assessment. Synonyms and paraphrases may be flagged as differences.",
   },
 };
 
@@ -63,34 +63,69 @@ export default function App() {
   const [text, setText] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
   const t = copy[language];
   const rtl = language === "ar";
 
   async function extractText() {
     if (!file) return;
-    setBusy(true);
-    setStatus("");
-    const form = new FormData();
-    form.append("file", file);
-    form.append("language", language);
-
+    setBusy(true); setStatus(""); setEvaluation(null);
+    const form = new FormData(); form.append("file", file); form.append("language", language);
     try {
-      const response = await fetch(`${API_URL}/api/v1/ocr/extract`, {
-        method: "POST",
-        body: form,
-      });
+      const response = await fetch(`${API_URL}/api/v1/ocr/extract`, { method: "POST", body: form });
       const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(typeof payload.detail === "string" ? payload.detail : t.error);
-      }
-      const result = payload.result as OCRResult;
-      setText(result.text);
-      setStatus(t.success);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : t.error);
-    } finally {
-      setBusy(false);
-    }
+      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.extractError);
+      setText((payload.result as OCRResult).text); setStatus(t.success);
+    } catch (error) { setStatus(error instanceof Error ? error.message : t.extractError); }
+    finally { setBusy(false); }
+  }
+
+  async function startRecording() {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("unsupported");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        setAudioBlob(blob); stream.getTracks().forEach(track => track.stop()); setRecording(false);
+      };
+      recorder.onerror = () => { stream.getTracks().forEach(track => track.stop()); setRecording(false); setStatus(t.micError); };
+      recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setRecording(true); setStatus("");
+    } catch { setStatus(t.micError); }
+  }
+
+  function stopRecording() {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+  }
+
+  async function transcribeAndEvaluate() {
+    if (!audioBlob) return;
+    if (!text.trim()) { setStatus(t.noReference); return; }
+    setBusy(true); setStatus("");
+    try {
+      const extension = audioBlob.type.includes("ogg") ? "ogg" : audioBlob.type.includes("mp4") ? "m4a" : "webm";
+      const audioFile = new File([audioBlob], `recitation.${extension}`, { type: audioBlob.type || "audio/webm" });
+      const form = new FormData(); form.append("file", audioFile); form.append("language", language);
+      const response = await fetch(`${API_URL}/api/v1/speech/transcribe`, { method: "POST", body: form });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : t.speechError);
+      const transcript = String(payload.result?.text ?? "");
+      const resultResponse = await fetch(`${API_URL}/api/v1/practice/evaluate`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference_text: text, transcript }),
+      });
+      const resultPayload = await resultResponse.json();
+      if (!resultResponse.ok) throw new Error(typeof resultPayload.detail === "string" ? resultPayload.detail : t.speechError);
+      setEvaluation(resultPayload.result as Evaluation);
+    } catch (error) { setStatus(error instanceof Error ? error.message : t.speechError); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -98,57 +133,51 @@ export default function App() {
       <section className="workspace">
         <header className="topbar">
           <div className="brand">احفظ <span>| E7FAZ</span></div>
-          <label className="language-picker">
-            <span>{t.language}</span>
-            <select value={language} onChange={(event) => {
-              setLanguage(event.target.value as Language);
-              setText("");
-              setStatus("");
-            }}>
-              <option value="ar">العربية</option>
-              <option value="fr">Français</option>
-              <option value="en">English</option>
+          <label className="language-picker"><span>{t.language}</span>
+            <select value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setStatus(""); setEvaluation(null); setAudioBlob(null); }}>
+              <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
             </select>
           </label>
         </header>
-
-        <section className="hero">
-          <p className="eyebrow">{t.eyebrow}</p>
-          <h1>{t.title}</h1>
-          <p className="intro">{t.intro}</p>
-        </section>
-
+        <section className="hero"><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="intro">{t.intro}</p></section>
         <section className="panel">
           <h2>{t.upload}</h2>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
-              setText("");
-              setStatus("");
-            }}
-          />
+          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => { setFile(event.target.files?.[0] ?? null); setText(""); setStatus(""); setEvaluation(null); }} />
           <p className="hint">{t.ready}</p>
           {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
-          <button type="button" disabled={!file || busy} onClick={extractText}>
-            {busy ? t.working : t.extract}
-          </button>
-          {status && <p className="status" role="status">{status}</p>}
+          <button type="button" disabled={!file || busy} onClick={extractText}>{busy ? t.working : t.extract}</button>
         </section>
-
         <section className="panel">
           <h2>{t.result}</h2>
-          <textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={t.empty}
-            rows={10}
-            spellCheck
-          />
-          <p className="hint">{language === "ar" ? "تأكد من صحة النص قبل بدء التدريب." : language === "fr" ? "Vérifiez le texte avant de commencer l'entraînement." : "Check the text before starting practice."}</p>
+          <textarea value={text} onChange={event => { setText(event.target.value); setEvaluation(null); }} placeholder={t.empty} rows={10} spellCheck />
+          <p className="hint">{language === "ar" ? "تأكد من صحة النص قبل بدء التدريب." : language === "fr" ? "Vérifiez le texte avant de commencer." : "Check the text before practice."}</p>
         </section>
-
+        <section className="panel">
+          <h2>{t.practice}</h2>
+          <div className="record-controls">
+            {!recording
+              ? <button type="button" className="secondary-button" disabled={busy} onClick={startRecording}>{t.start}</button>
+              : <button type="button" className="stop-button" onClick={stopRecording}>{t.stop}</button>}
+            {recording && <span className="recording-indicator" role="status">{t.recording}</span>}
+            {audioBlob && !recording && <span className="hint">{t.listen} · {(audioBlob.size / 1024).toFixed(0)} KB</span>}
+          </div>
+          <button type="button" disabled={!audioBlob || recording || busy} onClick={transcribeAndEvaluate}>{busy ? t.processing : t.transcribe}</button>
+          <p className="hint">{t.privacy}</p>
+          {evaluation && <div className="evaluation" aria-live="polite">
+            <div className="score"><strong>{evaluation.score}%</strong><span>{t.score}</span></div>
+            <div className="result-grid">
+              <div><strong>{evaluation.matched.length}</strong><span>{t.matched}</span></div>
+              <div><strong>{evaluation.missing.length}</strong><span>{t.missing}</span></div>
+              <div><strong>{evaluation.different.length}</strong><span>{t.different}</span></div>
+              <div><strong>{evaluation.inserted.length}</strong><span>{t.inserted}</span></div>
+            </div>
+            {evaluation.missing.length > 0 && <p><b>{t.missing}:</b> {evaluation.missing.join("، ")}</p>}
+            {evaluation.different.length > 0 && <p><b>{t.different}:</b> {evaluation.different.map(item => `${item.expected} ← ${item.spoken}`).join(" · ")}</p>}
+            {evaluation.inserted.length > 0 && <p><b>{t.inserted}:</b> {evaluation.inserted.join("، ")}</p>}
+            <p className="hint">{t.warning}</p>
+          </div>}
+        </section>
+        {status && <p className="status" role="status">{status}</p>}
         <footer>العربية · Français · English</footer>
       </section>
     </main>
