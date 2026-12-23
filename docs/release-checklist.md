@@ -1,0 +1,82 @@
+# E7FAZ manual release verification
+
+Use synthetic or public-domain lesson samples. Do not use identifiable student data or voice recordings without appropriate permission.
+
+## A. Automated checks
+
+- [ ] Latest GitHub Actions run for the exact `main` commit is green.
+- [ ] Frontend production build completes.
+- [ ] Backend unit/API tests pass.
+- [ ] Python compile check passes.
+
+## B. Local API smoke tests
+
+Start the API from the repository root:
+
+```powershell
+python -m pip install -r backend/requirements-dev.txt
+uvicorn backend.app.main:app --reload
+```
+
+In another PowerShell window:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+Expected: status is `ok` and service is `e7faz-api`.
+
+Check the practice endpoint:
+
+```powershell
+$body = @{
+  reference_text = "La cellule contient un noyau."
+  transcript = "La cellule contient un noyau."
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/practice/evaluate -ContentType "application/json" -Body $body
+```
+
+Expected: a 100% **literal token match rate** for this exact sample. This is not a grade or proof of understanding.
+
+## C. Frontend manual checks
+
+- [ ] Switch between Arabic, French, and English. Layout direction and labels update.
+- [ ] Select a valid JPEG, PNG, and WEBP sample.
+- [ ] Confirm an image over 5 MB is rejected before upload.
+- [ ] Confirm unsupported file formats are rejected.
+- [ ] Extract text after the OCR engine has been installed; correct OCR mistakes manually.
+- [ ] Confirm changing the selected image clears stale OCR, audio, and evaluation results.
+- [ ] Record a short test sentence after granting microphone permission.
+- [ ] Stop recording and confirm the browser releases the microphone.
+- [ ] Transcribe in each supported language after the speech engine is installed.
+- [ ] Edit the recognized transcript and re-evaluate it.
+- [ ] Confirm changed negations, numbers, units, dates, and recognized science terms are highlighted for review.
+- [ ] Confirm the UI never labels semantic similarity as a correctness decision.
+- [ ] Test on a narrow mobile viewport and with keyboard-only navigation.
+
+## D. Negative and privacy checks
+
+- [ ] Missing OCR dependency returns a clear unavailable response, not a fake result.
+- [ ] Missing speech dependency returns a clear unavailable response.
+- [ ] Missing semantic dependency leaves literal evaluation usable.
+- [ ] Invalid and oversized uploads are rejected.
+- [ ] Audio temporary files are removed after successful and failed processing.
+- [ ] No lesson content, transcript, audio, or credentials appear in logs.
+- [ ] CORS allows only the configured frontend origin(s) in production.
+- [ ] HTTPS is enabled for both frontend and API.
+
+## E. Evidence required before release
+
+Record these facts rather than estimating them:
+
+- Frontend URL and date verified.
+- API URL and date verified.
+- Git commit SHA deployed.
+- Python, PaddleOCR/PaddlePaddle, faster-whisper, and semantic model versions actually installed.
+- OCR CER/WER for Arabic, French, and English on a human-checked holdout set.
+- ASR CER/WER for Arabic, French, and English on a human-checked holdout set.
+- Critical-fact preservation results and known failure cases.
+- Confirmation that temporary media cleanup and CORS restrictions were tested.
+
+A green CI run is necessary but does not replace these real-model and deployment checks.
