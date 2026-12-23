@@ -46,7 +46,7 @@ const copy = {
     upload: "1. صورة الدرس", previewLabel: "معاينة الصورة المختارة", language: "لغة الدرس", choose: "اختر صورة الدرس", extract: "استخراج النص", working: "جارٍ استخراج النص...",
     result: "2. النص المرجعي — يمكنك تعديله", empty: "سيظهر النص المستخرج هنا.",
     ready: "اختر صفحة مطبوعة واضحة (JPEG أو PNG أو WEBP، حتى 5 ميغابايت).",
-    start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
+    recordingLimitReached: "تم إيقاف التسجيل تلقائياً بعد دقيقتين. يمكنك الآن تحويله إلى نص.", start: "بدء التسجيل", stop: "إيقاف التسجيل", recording: "التسجيل جارٍ...", listen: "التسجيل جاهز",
     practice: "3. التسميع", transcribe: "تحويل التسجيل إلى نص وتقييمه", processing: "جارٍ تحليل التسجيل...",
     score: "نسبة تطابق الكلمات حرفياً", scoreNote: "هذه النسبة تقيس تطابق الكلمات فقط، ولا تثبت فهم الدرس أو صحة المعنى. راجع الاختلافات والمصطلحات العلمية.", matched: "كلمات متطابقة", missing: "كلمات ناقصة", different: "اختلافات", inserted: "كلمات إضافية",
     noReference: "أضف النص المرجعي أولاً.", micError: "تعذّر الوصول إلى الميكروفون. تحقق من إذن المتصفح.",
@@ -65,7 +65,7 @@ const copy = {
     upload: "1. Image de la leçon", previewLabel: "Aperçu de l’image sélectionnée", language: "Langue de la leçon", choose: "Choisir une image", extract: "Extraire le texte", working: "Extraction...",
     result: "2. Texte de référence — modifiable", empty: "Le texte extrait apparaîtra ici.",
     ready: "Page imprimée nette (JPEG, PNG ou WEBP, 5 Mo maximum).",
-    start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
+    recordingLimitReached: "Enregistrement arrêté automatiquement après deux minutes. Vous pouvez maintenant le transcrire.", start: "Démarrer l'enregistrement", stop: "Arrêter", recording: "Enregistrement...", listen: "Enregistrement prêt",
     practice: "3. Récitation", transcribe: "Transcrire et évaluer", processing: "Analyse audio...",
     score: "Taux de correspondance littérale", scoreNote: "Ce taux mesure uniquement les mots identiques. Il ne prouve ni la compréhension ni l’exactitude du sens. Vérifiez les différences et les termes scientifiques.", matched: "Mots correspondants", missing: "Mots manquants", different: "Différences", inserted: "Mots ajoutés",
     noReference: "Ajoutez d'abord le texte de référence.", micError: "Micro inaccessible. Vérifiez l'autorisation du navigateur.",
@@ -84,7 +84,7 @@ const copy = {
     upload: "1. Lesson image", previewLabel: "Selected image preview", language: "Lesson language", choose: "Choose lesson image", extract: "Extract text", working: "Extracting...",
     result: "2. Reference text — editable", empty: "Extracted text will appear here.",
     ready: "Choose a clear printed page (JPEG, PNG, or WEBP, up to 5 MB).",
-    start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
+    recordingLimitReached: "Recording stopped automatically after two minutes. You can now transcribe it.", start: "Start recording", stop: "Stop recording", recording: "Recording...", listen: "Recording ready",
     practice: "3. Recitation", transcribe: "Transcribe and evaluate", processing: "Analysing audio...",
     score: "Literal word match rate", scoreNote: "This rate measures exact word matches only. It does not prove understanding or factual correctness. Review differences and scientific terms.", matched: "Matched words", missing: "Missing words", different: "Differences", inserted: "Extra words",
     noReference: "Add the reference text first.", micError: "Microphone unavailable. Check browser permission.",
@@ -116,6 +116,7 @@ export default function App() {
   const [capabilityState, setCapabilityState] = useState<"loading" | "ready" | "unavailable">("loading");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingLimitTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const t = copy[language];
   const rtl = language === "ar";
@@ -141,6 +142,8 @@ export default function App() {
       if (recorder && recorder.state !== "inactive") {
         try { recorder.stop(); } catch { /* The recorder may already be stopping. */ }
       }
+      if (recordingLimitTimerRef.current !== null) window.clearTimeout(recordingLimitTimerRef.current);
+      recordingLimitTimerRef.current = null;
       recorder?.stream.getTracks().forEach(track => track.stop());
       recorderRef.current = null;
       chunksRef.current = [];
@@ -198,6 +201,8 @@ export default function App() {
       chunksRef.current = [];
       recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
       recorder.onstop = () => {
+        if (recordingLimitTimerRef.current !== null) window.clearTimeout(recordingLimitTimerRef.current);
+        recordingLimitTimerRef.current = null;
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         chunksRef.current = [];
         stream.getTracks().forEach(track => track.stop());
@@ -208,6 +213,8 @@ export default function App() {
         setAudioBlob(blob);
       };
       recorder.onerror = () => {
+        if (recordingLimitTimerRef.current !== null) window.clearTimeout(recordingLimitTimerRef.current);
+        recordingLimitTimerRef.current = null;
         chunksRef.current = [];
         stream.getTracks().forEach(track => track.stop());
         recorderRef.current = null;
@@ -215,7 +222,14 @@ export default function App() {
         if (!mountedRef.current) return;
         setAudioBlob(null); setRecording(false); setStatus(t.micError);
       };
-      recorderRef.current = recorder; recorder.start(); setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
+      recorderRef.current = recorder; recorder.start();
+      recordingLimitTimerRef.current = window.setTimeout(() => {
+        if (recorder.state !== "inactive") {
+          try { recorder.stop(); setStatus(t.recordingLimitReached); }
+          catch { setStatus(t.micError); }
+        }
+      }, 120_000);
+      setAudioBlob(null); setEvaluation(null); setTranscript(""); setSemantic(null); setSemanticUnavailable(false); setRecording(true); setStatus("");
     } catch {
       activeStream?.getTracks().forEach(track => track.stop());
       chunksRef.current = [];
@@ -226,6 +240,8 @@ export default function App() {
   }
 
   function stopRecording() {
+    if (recordingLimitTimerRef.current !== null) window.clearTimeout(recordingLimitTimerRef.current);
+    recordingLimitTimerRef.current = null;
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
       try {
