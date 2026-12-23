@@ -29,8 +29,68 @@ _NUMBER_WITH_UNIT = re.compile(
     r")?",
     flags=re.IGNORECASE,
 )
+# A deliberately small starter vocabulary of meaning-critical school science terms.
+# This is a review aid, not a complete scientific ontology or synonym engine.
+_SCIENCE_TERMS = {
+    "ar": {
+        "cell": ("خلية",),
+        "nucleus": ("نواة",),
+        "cytoplasm": ("سيتوبلازم",),
+        "mitochondrion": ("ميتوكندريا", "المتقدرات"),
+        "chloroplast": ("بلاستيدة خضراء", "الصانعة الخضراء"),
+        "chlorophyll": ("اليخضور", "كلوروفيل"),
+        "photosynthesis": ("التركيب الضوئي", "البناء الضوئي"),
+        "cellular_respiration": ("التنفس الخلوي",),
+        "fermentation": ("التخمر", "التخمّر"),
+        "oxygen": ("الأكسجين", "اوكسجين"),
+        "carbon_dioxide": ("ثاني أكسيد الكربون",),
+        "glucose": ("الغلوكوز", "الجلوكوز"),
+    },
+    "fr": {
+        "cell": ("cellule",),
+        "nucleus": ("noyau",),
+        "cytoplasm": ("cytoplasme",),
+        "mitochondrion": ("mitochondrie",),
+        "chloroplast": ("chloroplaste",),
+        "chlorophyll": ("chlorophylle",),
+        "photosynthesis": ("photosynthèse",),
+        "cellular_respiration": ("respiration cellulaire",),
+        "fermentation": ("fermentation",),
+        "oxygen": ("oxygène",),
+        "carbon_dioxide": ("dioxyde de carbone",),
+        "glucose": ("glucose",),
+    },
+    "en": {
+        "cell": ("cell", "cells"),
+        "nucleus": ("nucleus", "nuclei"),
+        "cytoplasm": ("cytoplasm",),
+        "mitochondrion": ("mitochondrion", "mitochondria"),
+        "chloroplast": ("chloroplast", "chloroplasts"),
+        "chlorophyll": ("chlorophyll",),
+        "photosynthesis": ("photosynthesis",),
+        "cellular_respiration": ("cellular respiration",),
+        "fermentation": ("fermentation",),
+        "oxygen": ("oxygen",),
+        "carbon_dioxide": ("carbon dioxide",),
+        "glucose": ("glucose",),
+    },
+}
 _HIGH_SIMILARITY_THRESHOLD = 0.78
 _MODERATE_SIMILARITY_THRESHOLD = 0.55
+
+
+def extract_scientific_term_counts(value: str, language: str) -> Counter[str]:
+    """Count recognized school-science concepts using a small language-specific lexicon."""
+    if language not in _SCIENCE_TERMS:
+        raise ValueError("Unsupported language. Choose ar, fr, or en.")
+
+    normalized = normalize_text(value)
+    markers: Counter[str] = Counter()
+    for concept, aliases in _SCIENCE_TERMS[language].items():
+        for alias in aliases:
+            pattern = re.compile(r"(?<!\\w)" + re.escape(normalize_text(alias)) + r"(?!\\w)")
+            markers[f"term:{concept}"] += len(pattern.findall(normalized))
+    return markers
 
 
 def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
@@ -41,6 +101,7 @@ def extract_critical_marker_counts(value: str, language: str) -> Counter[str]:
     normalized = normalize_text(value)
     words = tokenize(normalized)
     markers = Counter(word for word in words if word in _NEGATIONS[language])
+    markers.update(extract_scientific_term_counts(normalized, language))
     digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
     numeric_text = normalized.translate(digit_translation).replace("٪", "%")
     date_spans: list[tuple[int, int]] = []
@@ -113,8 +174,8 @@ def assess_semantic_similarity(
     if not critical_match:
         recommendation = "critical_fact_review"
         explanation = (
-            "A number, unit, or negation differs. Check the original lesson before "
-            "considering whether the wording is equivalent."
+            "A number, unit, negation, or recognized scientific term differs. Check "
+            "the original lesson before considering whether the wording is equivalent."
         )
     elif similarity >= _HIGH_SIMILARITY_THRESHOLD:
         recommendation = "possible_paraphrase_review"
