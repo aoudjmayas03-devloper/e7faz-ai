@@ -189,7 +189,7 @@ export default function App() {
         <header className="topbar">
           <div className="brand">احفظ <span>| E7FAZ</span></div>
           <label className="language-picker"><span>{t.language}</span>
-            <select value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setAudioBlob(null); }}>
+            <select value={language} onChange={event => { setLanguage(event.target.value as Language); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }}>
               <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
             </select>
           </label>
@@ -197,7 +197,7 @@ export default function App() {
         <section className="hero"><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="intro">{t.intro}</p></section>
         <section className="panel">
           <h2>{t.upload}</h2>
-          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => { setFile(event.target.files?.[0] ?? null); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.choose} onChange={event => { setFile(event.target.files?.[0] ?? null); setText(""); setOcrConfidence(null); setStatus(""); setEvaluation(null); setTranscript(""); setAudioBlob(null); setSemantic(null); setSemanticUnavailable(false); }} />
           <p className="hint">{t.ready}</p>
           {file && <p className="file-name">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
           <button type="button" disabled={!file || busy} onClick={extractText}>{busy ? t.working : t.extract}</button>
