@@ -29,7 +29,7 @@ def test_environment_report_identifies_missing_prerequisites(monkeypatch):
     report = check_model_environment.inspect_environment()
 
     assert report["engines"]["ocr"]["missing"] == ["paddle", "paddleocr"]
-    assert report["engines"]["speech"]["missing"] == ["faster_whisper", "ffmpeg"]
+    assert report["engines"]["speech"]["missing"] == ["faster_whisper"]
     assert report["engines"]["semantic"]["dependencies_detected"] is True
     assert "model caches" in report["note"]
 
