@@ -65,3 +65,47 @@ def test_speech_endpoint_rejects_unsupported_audio_mime_types(content_type):
     )
 
     assert response.status_code == 415
+
+
+def test_speech_endpoint_closes_upload_after_rejected_content_type():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.speech import transcribe
+
+    upload = UploadFile(
+        filename="recording.bin",
+        file=BytesIO(b"not audio"),
+        headers={"content-type": "application/octet-stream"},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(transcribe(file=upload, language="en"))
+
+    assert error.value.status_code == 415
+    assert upload.file.closed
+
+
+def test_speech_endpoint_closes_upload_after_oversize_rejection():
+    import asyncio
+    from io import BytesIO
+
+    from fastapi import HTTPException
+    from starlette.datastructures import UploadFile
+
+    from backend.app.api.speech import MAX_AUDIO_BYTES, transcribe
+
+    upload = UploadFile(
+        filename="recording.webm",
+        file=BytesIO(b"x" * (MAX_AUDIO_BYTES + 1)),
+        headers={"content-type": "audio/webm"},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(transcribe(file=upload, language="en"))
+
+    assert error.value.status_code == 413
+    assert upload.file.closed
