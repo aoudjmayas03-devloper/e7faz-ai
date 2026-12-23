@@ -150,3 +150,36 @@ def test_smoke_cli_does_not_print_raw_model_exception(monkeypatch, tmp_path, cap
     payload = json.loads(output)
     assert payload["status"] == "failed"
     assert private_detail not in output
+
+
+
+def test_smoke_cli_rejects_unsupported_extension(monkeypatch, tmp_path):
+    sample = tmp_path / "sample.txt"
+    sample.write_bytes(b"not an image")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["smoke_test_models", "ocr", "--language", "en", "--file", str(sample)],
+    )
+
+    try:
+        smoke_test_models.main()
+    except SystemExit as exc:
+        assert exc.code == 2
+    else:
+        raise AssertionError("Expected argparse to reject an unsupported extension")
+
+
+def test_smoke_cli_rejects_oversized_ocr_file(monkeypatch, tmp_path):
+    sample = tmp_path / "large.png"
+    sample.write_bytes(b"x" * (5 * 1024 * 1024 + 1))
+    monkeypatch.setattr(
+        "sys.argv",
+        ["smoke_test_models", "ocr", "--language", "en", "--file", str(sample)],
+    )
+
+    try:
+        smoke_test_models.main()
+    except SystemExit as exc:
+        assert exc.code == 2
+    else:
+        raise AssertionError("Expected argparse to reject an oversized image")
