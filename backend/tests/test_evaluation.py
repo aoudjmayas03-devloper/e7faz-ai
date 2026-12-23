@@ -53,6 +53,11 @@ def test_empty_reference_is_rejected():
         compare_transcripts("   ", "some words")
 
 
+def test_empty_transcript_is_rejected_instead_of_scored_as_zero():
+    with pytest.raises(ValueError, match="Transcript must contain at least one word"):
+        compare_transcripts("The cell produces energy", "   ")
+
+
 def test_score_is_explicitly_a_literal_match_rate_not_correctness():
     result = compare_transcripts("La cellule contient un noyau", "La cellule contient un cytoplasme")
 
