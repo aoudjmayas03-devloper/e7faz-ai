@@ -167,3 +167,95 @@ def test_semantic_endpoint_reports_unavailable_optional_model(monkeypatch):
     assert "not installed" in response.json()["detail"]
     assert response.headers["cache-control"] == "no-store"
 
+def test_ocr_rejects_invalid_image_bytes_before_calling_engine(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    monkeypatch.setattr(
+        ocr_api,
+        "extract_text",
+        lambda *args: (_ for _ in ()).throw(AssertionError("OCR must not run")),
+    )
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "ar"},
+        files={"file": ("lesson.png", b"not-an-image", "image/png")},
+    )
+
+    assert response.status_code == 400
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_ocr_rejects_oversized_image_before_calling_engine(monkeypatch):
+    import backend.app.api.ocr as ocr_api
+
+    monkeypatch.setattr(
+        ocr_api,
+        "extract_text",
+        lambda *args: (_ for _ in ()).throw(AssertionError("OCR must not run")),
+    )
+    response = TestClient(app).post(
+        "/api/v1/ocr/extract",
+        data={"language": "en"},
+        files={
+            "file": (
+                "lesson.png",
+                b"x" * (ocr_api.MAX_IMAGE_BYTES + 1),
+                "image/png",
+            )
+        },
+    )
+
+    assert response.status_code == 413
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_speech_api_reports_missing_optional_engine_as_503(monkeypatch):
+    import backend.app.api.speech as speech_api
+
+    def unavailable(*args):
+        raise RuntimeError("Speech model is not installed.")
+
+    monkeypatch.setattr(speech_api, "transcribe_audio", unavailable)
+    response = TestClient(app).post(
+        "/api/v1/speech/transcribe",
+        data={"language": "ar"},
+        files={"file": ("recitation.wav", b"mock-audio", "audio/wav")},
+    )
+
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_speech_api_hides_unexpected_decoder_exception(monkeypatch):
+    import backend.app.api.speech as speech_api
+
+    def broken_decoder(*args):
+        raise ValueError("private decoder diagnostic")
+
+    monkeypatch.setattr(speech_api, "transcribe_audio", broken_decoder)
+    response = TestClient(app).post(
+        "/api/v1/speech/transcribe",
+        data={"language": "fr"},
+        files={"file": ("recitation.wav", b"mock-audio", "audio/wav")},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Could not decode or transcribe this audio."
+    assert "private decoder diagnostic" not in response.text
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_practice_api_rejects_blank_or_oversized_text():
+    client = TestClient(app)
+    blank = client.post(
+        "/api/v1/practice/evaluate",
+        json={"reference_text": "   ", "transcript": "answer"},
+    )
+    oversized = client.post(
+        "/api/v1/practice/evaluate",
+        json={"reference_text": "x" * 30_001, "transcript": "answer"},
+    )
+
+    assert blank.status_code == 422
+    assert oversized.status_code == 422
