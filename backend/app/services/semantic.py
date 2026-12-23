@@ -265,15 +265,28 @@ def assess_semantic_similarity(
         for _ in range(count)
     )
 
-    model = _load_model()
-    embeddings = model.encode(
-        [reference, transcript],
-        normalize_embeddings=True,
-        convert_to_numpy=True,
-    )
-    similarity = float(
-        sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1]))
-    )
+    try:
+        model = _load_model()
+        embeddings = model.encode(
+            [reference, transcript],
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+        )
+        similarity = float(
+            sum(float(left) * float(right) for left, right in zip(embeddings[0], embeddings[1]))
+        )
+    except RuntimeError as exc:
+        if "install backend/requirements-semantic.txt" in str(exc):
+            raise
+        raise RuntimeError(
+            "Semantic model could not be initialized or inference failed. "
+            "Verify the model files, runtime, and available memory."
+        ) from exc
+    except Exception as exc:
+        raise RuntimeError(
+            "Semantic model could not be initialized or inference failed. "
+            "Verify the model files, runtime, and available memory."
+        ) from exc
     similarity = max(0.0, min(1.0, similarity))
     critical_match = not missing_markers and not unexpected_markers
 
