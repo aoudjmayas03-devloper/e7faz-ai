@@ -128,3 +128,42 @@ def test_semantic_endpoint_remains_advisory_when_model_is_mocked(monkeypatch):
     result = response.json()["result"]
     assert result["is_correct"] is None
     assert result["requires_manual_review"] is True
+
+def test_practice_api_preserves_critical_negation_in_all_supported_languages():
+    cases = [
+        ("النبات لا يحتاج الماء", "النبات يحتاج الماء", "لا"),
+        ("La cellule n'est pas active", "La cellule est pas active", "ne"),
+        ("Plants don't need water", "Plants do need water", "not"),
+    ]
+    client = TestClient(app)
+    for reference, transcript, expected_marker in cases:
+        response = client.post(
+            "/api/v1/practice/evaluate",
+            json={"reference_text": reference, "transcript": transcript},
+        )
+        assert response.status_code == 200
+        result = response.json()["result"]
+        assert expected_marker in result["missing"]
+        assert result["error_summary"]["critical"] >= 1
+        assert result["spelling_review_count"] == 0
+
+
+def test_semantic_endpoint_reports_unavailable_optional_model(monkeypatch):
+    import backend.app.api.semantic as semantic_api
+
+    def unavailable(*args):
+        raise RuntimeError("Semantic model is not installed.")
+
+    monkeypatch.setattr(semantic_api, "assess_semantic_similarity", unavailable)
+    response = TestClient(app).post(
+        "/api/v1/practice/semantic-check",
+        json={
+            "reference_text": "Plants need light.",
+            "transcript": "Plants require light.",
+            "language": "en",
+        },
+    )
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
+    assert response.headers["cache-control"] == "no-store"
+
